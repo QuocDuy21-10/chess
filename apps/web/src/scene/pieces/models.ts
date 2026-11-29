@@ -14,12 +14,12 @@ const CLIPS: Clips = { idle: 'idle', walk: 'walk', attack: 'attack', hit: 'hit',
 
 /** Piece types drawn from a .glb model. A type not listed here uses its model built in code. */
 export const MODELS: Partial<Record<PieceSymbol, { url: string; clips?: Clips }>> = {
-  p: { url: '/models/pawn-4.glb', clips: CLIPS },
-  n: { url: '/models/knight-3.glb', clips: CLIPS },
-  b: { url: '/models/bishop-4.glb', clips: CLIPS },
-  r: { url: '/models/rook-3.glb', clips: CLIPS },
-  q: { url: '/models/queen-3.glb', clips: CLIPS },
-  k: { url: '/models/king-4.glb', clips: CLIPS },
+  p: { url: '/models/pawn-5.glb', clips: CLIPS },
+  n: { url: '/models/knight-4.glb', clips: CLIPS },
+  b: { url: '/models/bishop-5.glb', clips: CLIPS },
+  r: { url: '/models/rook-4.glb', clips: CLIPS },
+  q: { url: '/models/queen-4.glb', clips: CLIPS },
+  k: { url: '/models/king-5.glb', clips: CLIPS },
 };
 
 /** A model is scaled to this height, in squares. */
