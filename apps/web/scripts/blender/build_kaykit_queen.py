@@ -8,9 +8,13 @@ Builds the upgraded Stylized Queen model from KayKit modular assets:
 """
 import math
 import os
+import sys
 import bpy
 import bmesh
 from mathutils import Matrix, Vector
+
+sys.path.append(os.path.dirname(__file__))
+import kaykit  # noqa: E402
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 KAYKIT_DIR = os.path.join(BASE_DIR, "assets-src/kaykit/KayKit_Adventurers_2.0_FREE")
@@ -31,63 +35,11 @@ def build_queen():
         if o.name in ["Camera", "Cube", "Light", "Icosphere"]:
             bpy.data.objects.remove(o, do_unlink=True)
 
-    # 2. Update rogue material with magenta texture so team recoloring works
-    magenta_tex_path = os.path.join(BASE_DIR, "assets-src/kaykit/rogue_texture_magenta.png")
-    if os.path.exists(magenta_tex_path):
-        tex_img = bpy.data.images.load(magenta_tex_path)
-        tex_img.name = "rogue_texture"
-        mat = bpy.data.materials.get("rogue")
-        if mat and mat.node_tree:
-            for node in mat.node_tree.nodes:
-                if node.type == "TEX_IMAGE":
-                    node.image = tex_img
+    # 2. The dress and the cape take the team's colour
+    kaykit.wear_team_colour("rogue", [(0, 1), (1, 1)])
 
-    # 3. Add graceful golden tiara / crown to head bone
-    tiara_mesh = bpy.data.meshes.new("Tiara")
-    bm = bmesh.new()
-
-    # Base ring
-    ring = bmesh.ops.create_cone(
-        bm,
-        cap_ends=False,
-        segments=16,
-        radius1=0.42,
-        radius2=0.46,
-        depth=0.12
-    )
-
-    # 6 elegant crown points
-    for i in range(6):
-        angle = i * (2 * math.pi / 6)
-        point = bmesh.ops.create_cone(
-            bm,
-            cap_ends=True,
-            segments=4,
-            radius1=0.08,
-            radius2=0.005,
-            depth=0.25
-        )
-        bmesh.ops.translate(bm, vec=(0.44 * math.sin(angle), 0.44 * math.cos(angle), 0.16), verts=point['verts'])
-
-    bm.to_mesh(tiara_mesh)
-    bm.free()
-
-    tiara_obj = bpy.data.objects.new("Tiara", tiara_mesh)
-    bpy.context.scene.collection.objects.link(tiara_obj)
-    mat = bpy.data.materials.get("rogue")
-    if mat:
-        tiara_obj.data.materials.append(mat)
-
-    # UV map tiara to gold region (~0.78, 0.78)
-    uv_layer = tiara_mesh.uv_layers.new(name="UVMap")
-    for loop in tiara_mesh.loops:
-        uv_layer.data[loop.index].uv = (0.78, 0.78)
-
-    tiara_obj.parent = rig
-    tiara_obj.parent_type = 'BONE'
-    tiara_obj.parent_bone = 'head'
-    tiara_obj.location = (0, -0.05, 0.52)
-    tiara_obj.rotation_euler = (0, 0, 0)
+    # 3. A gold crown on the hair
+    kaykit.crown(rig, "rogue", (1, 3), centre_y=0.04, base=2.06, radius=0.3, points=6)
 
     # 4. Attach wand (sceptre) to right hand
     wand_path = os.path.join(KAYKIT_DIR, "Assets/gltf/wand.gltf")

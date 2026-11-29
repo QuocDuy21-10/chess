@@ -7,9 +7,13 @@ Builds the upgraded Stylized King model from KayKit modular assets:
 """
 import math
 import os
+import sys
 import bpy
 import bmesh
 from mathutils import Matrix, Vector
+
+sys.path.append(os.path.dirname(__file__))
+import kaykit  # noqa: E402
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 KAYKIT_DIR = os.path.join(BASE_DIR, "assets-src/kaykit/KayKit_Adventurers_2.0_FREE")
@@ -41,52 +45,8 @@ def build_king():
                 if node.type == "TEX_IMAGE":
                     node.image = tex_img
 
-    # 3. Add majestic golden crown to head bone
-    crown_mesh = bpy.data.meshes.new("Crown")
-    bm = bmesh.new()
-
-    # Crown base ring
-    ring = bmesh.ops.create_cone(
-        bm,
-        cap_ends=False,
-        segments=16,
-        radius1=0.48,
-        radius2=0.52,
-        depth=0.18
-    )
-
-    # 5 crown points
-    for i in range(5):
-        angle = i * (2 * math.pi / 5)
-        point = bmesh.ops.create_cone(
-            bm,
-            cap_ends=True,
-            segments=4,
-            radius1=0.12,
-            radius2=0.01,
-            depth=0.32
-        )
-        bmesh.ops.translate(bm, vec=(0.50 * math.sin(angle), 0.50 * math.cos(angle), 0.22), verts=point['verts'])
-
-    bm.to_mesh(crown_mesh)
-    bm.free()
-
-    crown_obj = bpy.data.objects.new("Crown", crown_mesh)
-    bpy.context.scene.collection.objects.link(crown_obj)
-    mat = bpy.data.materials.get("knight")
-    if mat:
-        crown_obj.data.materials.append(mat)
-
-    # UV map crown to gold region (~0.78, 0.78)
-    uv_layer = crown_mesh.uv_layers.new(name="UVMap")
-    for loop in crown_mesh.loops:
-        uv_layer.data[loop.index].uv = (0.78, 0.78)
-
-    crown_obj.parent = rig
-    crown_obj.parent_type = 'BONE'
-    crown_obj.parent_bone = 'head'
-    crown_obj.location = (0, -0.05, 0.55)
-    crown_obj.rotation_euler = (0, 0, 0)
+    # 3. A gold crown on the helmet
+    kaykit.crown(rig, "knight", (4, 1), centre_y=0.0, base=2.28, radius=0.34, points=5)
 
     # 4. Import and attach royal greatsword
     sword_path = os.path.join(KAYKIT_DIR, "Assets/gltf/sword_2handed_color.gltf")

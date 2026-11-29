@@ -3,18 +3,83 @@ Builds the upgraded Stylized Knight (Mounted Knight) model:
 - Rider: KayKit Knight seated astride the horse in full plate armor
 - Weapon: Tournament jousting lance with conical handguard and steel spearhead
 - Mount: Stylized armored warhorse with caparison, saddle, bridle and mane
-- Clips: idle (horse breathing, tail flick), walk (trot), attack (lunge with lance), hit (horse rearing), die (kneeling)
+- Clips: the rider's KayKit clips, astride; the horse bobs as it walks, rears when hit and topples when it dies
 """
 import math
 import os
+import sys
 import bpy
 import bmesh
 from mathutils import Matrix, Vector, Euler
+
+sys.path.append(os.path.dirname(__file__))
+import kaykit  # noqa: E402
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 KAYKIT_DIR = os.path.join(BASE_DIR, "assets-src/kaykit/KayKit_Adventurers_2.0_FREE")
 ANIMS_DIR = os.path.join(BASE_DIR, "assets-src/kaykit-anims/KayKit_Character_Animations_1.1")
 OUTPUT_GLB = os.path.join(BASE_DIR, "assets-src/living/knight-upgraded.glb")
+
+SADDLE = 0.64  # how far the rider's hips rise to sit on the horse
+# Where each leg bone points while astride, for the left side (+X); the horse's front is -Y.
+LEGS = {"upperleg": (0.9, -0.42, -0.2), "lowerleg": (0.12, 0.05, -1.0), "foot": (0.1, -0.85, -0.4)}
+
+
+def seat(rig, action, clip):
+    """Rewrites a clip made for a man on foot: the rider stays astride, and the horse acts the clip with him."""
+    scene = bpy.context.scene
+    rig.animation_data.action = action
+    if action.slots:
+        rig.animation_data.action_slot = action.slots[0]
+    start, end = (int(round(f)) for f in action.frame_range)
+    bones = rig.pose.bones
+    # Read every frame before writing any: a new key would change what the next frame reads.
+    poses = []
+    for frame in range(start, end + 1):
+        scene.frame_set(frame)
+        poses.append({b.name: b.matrix_basis.copy() for b in bones})
+    for index, frame in enumerate(range(start, end + 1)):
+        t = index / max(end - start, 1)
+        scene.frame_set(frame)
+        rig.animation_data.action = None
+        # Walking and dying, the rider holds the first pose (the lance upright, then still) while the horse moves.
+        for name, basis in poses[0 if clip in ("walk", "die") else index].items():
+            bones[name].matrix_basis = basis
+        angle, axis, lift = 0.0, "X", 0.0
+        if clip == "die":
+            fall = min(t / 0.7, 1.0) ** 2
+            angle, axis, lift = 82 * fall, "Y", 0.36 * fall
+        elif clip == "hit":
+            angle = -16 * math.sin(math.pi * t)  # rears
+        elif clip == "walk":
+            lift = 0.07 * abs(math.sin(2 * math.pi * t))
+        root = bones["root"]
+        rest = root.bone.matrix_local
+        root.matrix = Matrix.Translation((0, 0, lift)) @ Matrix.Rotation(math.radians(angle), 4, axis) @ rest
+        bpy.context.view_layer.update()
+        hips = bones["hips"]
+        hips.location = (0, SADDLE, 0)  # the hips bone's Y is up; the clip's own hip travel would sink him
+        bpy.context.view_layer.update()
+        for side, mirror in (("l", 1), ("r", -1)):
+            for part, (x, y, z) in LEGS.items():
+                bone = bones[f"{part}.{side}"]
+                rest = bone.bone.matrix_local.to_3x3()
+                wanted = root.matrix.to_3x3() @ root.bone.matrix_local.to_3x3().inverted() @ Vector((x * mirror, y, z)).normalized()
+                turn = rest.col[1].rotation_difference(wanted)
+                bone.matrix = Matrix.Translation(bone.head) @ (turn.to_matrix() @ rest).to_4x4()
+                bpy.context.view_layer.update()
+        keyed = {b.name: b.matrix_basis.copy() for b in bones}
+        rig.animation_data.action = action
+        if action.slots:
+            rig.animation_data.action_slot = action.slots[0]
+        for name, basis in keyed.items():
+            bone = bones[name]
+            bone.matrix_basis = basis
+            bone.keyframe_insert("location", frame=frame)
+            rotation = "rotation_quaternion" if bone.rotation_mode == "QUATERNION" else "rotation_euler"
+            bone.keyframe_insert(rotation, frame=frame)
+    print(f"Seated clip: {clip}")
+
 
 def build_knight():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -104,98 +169,25 @@ def build_knight():
     lance_obj.location = (0, 0, -0.3)
     lance_obj.rotation_euler = (math.radians(-70), 0, 0)
 
-    # 4. Create Stylized Horse under the Knight
-    horse_mesh = bpy.data.meshes.new("Horse")
-    bm = bmesh.new()
-
-    # Horse torso (with rounded contours)
-    torso = bmesh.ops.create_cube(bm, size=1.0)
-    bmesh.ops.scale(bm, vec=(0.9, 2.0, 0.95), verts=torso['verts'])
-    bmesh.ops.translate(bm, vec=(0, -0.1, 0.85), verts=torso['verts'])
-
-    # Horse caparison / barding (draped over sides, magenta cloth)
-    caparison = bmesh.ops.create_cube(bm, size=1.0)
-    bmesh.ops.scale(bm, vec=(1.02, 2.1, 0.8), verts=caparison['verts'])
-    bmesh.ops.translate(bm, vec=(0, -0.1, 0.70), verts=caparison['verts'])
-
-    # Horse neck (arched)
-    neck = bmesh.ops.create_cube(bm, size=1.0)
-    bmesh.ops.scale(bm, vec=(0.55, 0.8, 1.1), verts=neck['verts'])
-    bmesh.ops.translate(bm, vec=(0, -0.9, 1.45), verts=neck['verts'])
-    bmesh.ops.rotate(bm, cent=(0, -0.9, 1.45), matrix=Matrix.Rotation(math.radians(-25), 3, 'X'), verts=neck['verts'])
-
-    # Horse head (stylized muzzle and cheek)
-    head = bmesh.ops.create_cube(bm, size=1.0)
-    bmesh.ops.scale(bm, vec=(0.5, 0.9, 0.55), verts=head['verts'])
-    bmesh.ops.translate(bm, vec=(0, -1.35, 1.7), verts=head['verts'])
-    bmesh.ops.rotate(bm, cent=(0, -1.35, 1.7), matrix=Matrix.Rotation(math.radians(-15), 3, 'X'), verts=head['verts'])
-
-    # Horse ears
-    for s in [-0.18, 0.18]:
-        ear = bmesh.ops.create_cone(bm, cap_ends=True, segments=4, radius1=0.08, radius2=0.01, depth=0.28)
-        bmesh.ops.translate(bm, vec=(s, -1.15, 2.05), verts=ear['verts'])
-
-    # 4 Horse legs
-    for s in [-0.35, 0.35]:
-        for e in [-0.75, 0.65]:
-            leg = bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=0.14, radius2=0.09, depth=1.0)
-            bmesh.ops.translate(bm, vec=(s, e, 0.45), verts=leg['verts'])
-            hoof = bmesh.ops.create_cube(bm, size=1.0)
-            bmesh.ops.scale(bm, vec=(0.22, 0.25, 0.15), verts=hoof['verts'])
-            bmesh.ops.translate(bm, vec=(s, e - 0.02, 0.05), verts=hoof['verts'])
-
-    # Horse tail
-    tail = bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=0.15, radius2=0.02, depth=0.9)
-    bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(25), 3, 'X'), verts=tail['verts'])
-    bmesh.ops.translate(bm, vec=(0, 0.95, 0.8), verts=tail['verts'])
-
-    bm.to_mesh(horse_mesh)
-    bm.free()
-
-    horse_obj = bpy.data.objects.new("Horse", horse_mesh)
-    bpy.context.scene.collection.objects.link(horse_obj)
-    if mat:
-        horse_obj.data.materials.append(mat)
-
-    # UV map horse: caparison -> magenta cloth, horse body -> white/steel, hooves -> dark, bridle -> gold
-    uv_layer = horse_mesh.uv_layers.new(name="UVMap")
-    for loop in horse_mesh.loops:
-        v = horse_mesh.vertices[loop.vertex_index].co
-        if 0.4 < v.z < 1.1 and abs(v.x) > 0.45 and abs(v.y) < 1.0:  # caparison side -> magenta team cloth!
-            uv_layer.data[loop.index].uv = (0.1, 0.1)  # mapped to magenta cloth region in texture!
-        elif v.z < 0.15:  # hooves -> dark/steel
-            uv_layer.data[loop.index].uv = (0.2, 0.2)
-        elif v.z > 1.9:  # ears/plume -> gold
-            uv_layer.data[loop.index].uv = (0.78, 0.78)
-        else:  # white horse coat -> bright steel/light region
-            uv_layer.data[loop.index].uv = (0.50, 0.60)
-
-    # Parent horse to root bone
-    horse_obj.parent = rig
-    horse_obj.parent_type = 'BONE'
-    horse_obj.parent_bone = 'root'
-
-    # Move rider up to sit on the saddle
-    bpy.context.view_layer.objects.active = rig
-    bpy.ops.object.mode_set(mode="POSE")
-
-    # Raise hips to saddle height
-    hips_bone = rig.pose.bones.get("hips")
-    if hips_bone:
-        hips_bone.location = (0, 0, 0.5)
-
-    # Bend rider legs into seated posture
-    for side, sign in [("l", 1), ("r", -1)]:
-        uleg = rig.pose.bones.get(f"upperleg.{side}")
-        lleg = rig.pose.bones.get(f"lowerleg.{side}")
-        if uleg:
-            uleg.rotation_mode = "XYZ"
-            uleg.rotation_euler = (math.radians(-65), math.radians(sign * 20), math.radians(sign * -15))
-        if lleg:
-            lleg.rotation_mode = "XYZ"
-            lleg.rotation_euler = (math.radians(75), 0, 0)
-
-    bpy.ops.object.mode_set(mode="OBJECT")
+    # 4. The warhorse, modelled under the rider; it moves with the root bone
+    horse = kaykit.Parts()
+    coat, dark, cloth, leather, gold = (6, 0), (2, 0), (0, 1), (5, 1), (4, 1)
+    horse.box((0, 0.1, 0.72), (0.8, 1.42, 0.52), coat, bevel=0.16)
+    horse.box((0, 0.14, 0.64), (0.9, 1.1, 0.46), cloth, bevel=0.07)  # caparison, in the team's colour
+    horse.box((0, 0.08, 0.99), (0.6, 0.5, 0.1), leather, bevel=0.03)  # saddle
+    horse.box((0, -0.62, 1.07), (0.42, 0.46, 0.76), coat, tilt=32, bevel=0.12)  # neck
+    horse.box((0, -0.46, 1.22), (0.14, 0.16, 0.74), dark, tilt=32, bevel=0.04)  # mane
+    horse.box((0, -0.96, 1.4), (0.46, 0.6, 0.4), coat, tilt=22, bevel=0.12)  # head
+    horse.box((0, -1.2, 1.3), (0.38, 0.18, 0.32), dark, tilt=22, bevel=0.06)  # muzzle
+    horse.box((0, -1.04, 1.37), (0.49, 0.07, 0.43), gold, tilt=22, bevel=0.02)  # bridle
+    for x in (-0.23, 0.23):
+        horse.box((x, -1.0, 1.5), (0.03, 0.08, 0.08), dark, bevel=0)  # eyes
+        horse.cone((x * 0.7, -0.78, 1.66), 0.08, 0.005, 0.24, coat, segments=4)  # ears
+        for y in (-0.4, 0.58):
+            horse.box((x * 1.2, y, 0.3), (0.23, 0.24, 0.5), coat, bevel=0.05)  # legs
+            horse.box((x * 1.2, y - 0.02, 0.06), (0.26, 0.29, 0.12), dark, bevel=0.03)  # hooves
+    horse.box((0, 0.93, 0.66), (0.22, 0.22, 0.64), dark, tilt=32, bevel=0.1)  # tail
+    kaykit.follow(horse.object("Horse", "knight"), rig, "root")
 
     # 5. Import and transfer animations
     anims_to_import = [
@@ -237,7 +229,11 @@ def build_knight():
 
     if rig.animation_data is None:
         rig.animation_data_create()
+    for name in sorted(target_action_names):
+        seat(rig, bpy.data.actions[name], name)
     rig.animation_data.action = None
+    for bone in rig.pose.bones:
+        bone.matrix_basis.identity()
 
     # 6. Export optimized GLB
     os.makedirs(os.path.dirname(OUTPUT_GLB), exist_ok=True)

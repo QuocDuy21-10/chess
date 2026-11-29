@@ -7,8 +7,12 @@ Builds the upgraded Stylized Bishop (Cleric/Mage) model from KayKit modular asse
 """
 import math
 import os
+import sys
 import bpy
 from mathutils import Matrix, Vector
+
+sys.path.append(os.path.dirname(__file__))
+import kaykit  # noqa: E402
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 KAYKIT_DIR = os.path.join(BASE_DIR, "assets-src/kaykit/KayKit_Adventurers_2.0_FREE")
@@ -29,16 +33,8 @@ def build_bishop():
         if o.name in ["Camera", "Cube", "Light", "Icosphere"]:
             bpy.data.objects.remove(o, do_unlink=True)
 
-    # 2. Update mage material with magenta texture so team recoloring works
-    magenta_tex_path = os.path.join(BASE_DIR, "assets-src/kaykit/mage_texture_magenta.png")
-    if os.path.exists(magenta_tex_path):
-        tex_img = bpy.data.images.load(magenta_tex_path)
-        tex_img.name = "mage_texture"
-        mat = bpy.data.materials.get("mage")
-        if mat and mat.node_tree:
-            for node in mat.node_tree.nodes:
-                if node.type == "TEX_IMAGE":
-                    node.image = tex_img
+    # 2. The robe, the hat and the cape take the team's colour
+    kaykit.wear_team_colour("mage", [(0, 1), (1, 1), (2, 1)])
 
     # 3. Import and attach staff to right hand
     staff_path = os.path.join(KAYKIT_DIR, "Assets/gltf/staff.gltf")
