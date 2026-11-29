@@ -94,7 +94,7 @@ export function Game() {
         <main className="relative h-dvh overflow-hidden bg-navy text-ivory">
           <div inert={screen === 'menu'} className="flex h-full flex-col landscape:flex-row">
             <div className="relative min-h-0 min-w-0 flex-1">
-              <Scene />
+              <Scene orbit={screen === 'menu'} />
               <Cinematic />
             </div>
             <Hud onPause={() => setScreen('paused')} />
