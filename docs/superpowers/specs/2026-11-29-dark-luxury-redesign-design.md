@@ -116,17 +116,18 @@ Declared once in `app/globals.css` with Tailwind 4 `@theme`, so they become util
   profile in the online card) when signed in, Settings icon button (accessible name "Settings").
 - **Hero** (staggered fade + slide-up): eyebrow *Living pieces · Real fights · Rated online*; headline **"Every
   capture is a duel."**; one line *Command an army that fights for every square. Outthink your rival, then watch the
-  clash.*; primary CTA **Play now** (vs computer, saved level/time; prefetches the engine on hover/focus); with a game
+  clash.*; primary CTA **Play now** (vs computer, saved level/time; prefetches the engine on pointer hover, never on focus or load, which e2e relies on); with a game
   in progress: **Continue** (primary, autofocus) + **New game**; secondary links "Choose a mode" and "How it plays"
   scroll to their sections.
-- **Mode cards** (3 columns ≥1024 px, 1 column below): icon, name, one line, CTA, hover lift + scale 1.02 + gold
+- **Mode cards** (stacked beside the hero ≥1024 px, 3 columns 768–1023 px, 1 column below): icon, name, one line, CTA, hover lift + scale 1.02 + gold
   hairline brighten.
   1. **Two players** — "A friend on this device". Setup: side (Segmented "Army nearest you"), **Start**.
   2. **Play the computer** — "Stockfish, four strengths". Setup: side, strength, time, **Start**.
   3. **Play online** — "Rated games with an invite link". Setup: the existing flow (sign in → time + **Create room**
      → waiting with copy link; Profile, Sign out).
-  Choosing a card expands it in place (Motion `layout`); the other two collapse to a compact row; **Back** restores
-  them. Online status other than `off`, or an online error, forces the online card open; an engine error forces the
+  Choosing a card swaps the card list for that mode's setup panel (Motion `AnimatePresence` cross-fade and rise,
+  `domAnimation` only, no `layout`, to keep Motion light); the panel's own **Back** returns to the cards. The
+  "Two players" card adds one click before **Start** (e2e `local.spec.ts` gains that click). Online status other than `off`, or an online error, forces the online card open; an engine error forces the
   computer card open (same rules as today). The side choice is hidden once a room exists.
 - **How it plays** (scroll reveal, `whileInView`, once): three tiles — *Captures are duels*, *Play anyone*,
   *Your keyboard, your language*.
@@ -141,8 +142,8 @@ All accessible names used by e2e are kept: "Start" (exact), "Play the computer",
 `ui/Hud.tsx` is rebuilt from small components; `Status`, `MoveInput`, `MoveList`, `UndoButton` keep their logic.
 
 - **Landscape / desktop side panel** (`w-72`, `xl:w-80`, `surface`, gold hairline on the inner edge):
-  1. Icon bar: Pause (online: Menu), Sound on/off (`muted`), Flip board (`side` toggle; hidden online, disabled while
-     `phase === 'animating'`), Fullscreen (`document.fullscreenEnabled`; hidden otherwise). Each has a tooltip on
+  1. Icon bar: Pause (online: Menu), Sound on/off (`muted`), Flip board (`side` toggle; two-player games only, since
+     the camera follows the seat against the computer and online; disabled while `phase === 'animating'`), Fullscreen (`document.fullscreenEnabled`; hidden otherwise). Each has a tooltip on
      hover and focus, and an `aria-label`; pressed state via `aria-pressed`.
   2. Two player cards, opponent on top, the near side at the bottom (follows `seat ?? side`): team dot; name (Red/Blue,
      "Computer · <level>", or online account name · rating, "(you)" kept); clock in large tabular digits when there
@@ -176,11 +177,11 @@ the new look (`surface`, gold hairline, `lg` radius, backdrop `ink/70` + `backdr
 scale .96→1 on open, fade on close). Callers wrap conditionally rendered modals in `AnimatePresence` so the exit
 plays before unmount; the dialog is closed in the ref cleanup after the exit, as today.
 
-- **Pause / Menu:** Resume (primary, autofocus), Restart (local) or Resign (online / computer) with the inline
-  Yes/No confirmation kept, Settings, Fullscreen (mobile only, where supported), Main menu.
+- **Pause / Menu:** Resume (primary, autofocus), Restart (two players and vs computer, as today) and Resign (online
+  and vs computer), each with the inline Yes/No confirmation kept, Settings, Fullscreen (mobile only, where supported), Main menu.
 - **Resign confirmation (HUD):** "Resign this game?" with Yes / No.
-- **Settings:** sections *Language* (Segmented, English / Tiếng Việt), *Sound* (switch "Mute all sound", music and
-  effects sliders styled gold, effects sample kept), *Motion* (switch "Reduce motion"), *About* (Stockfish credit,
+- **Settings:** sections *Language* (Segmented, English / Tiếng Việt), *Sound* (toggle "Mute all sound", music and
+  effects sliders styled gold, effects sample kept), *Motion* (toggle "Reduce motion"), *About* (Stockfish credit,
   licence, source). "Done" closes.
 - **Promotion:** four large tiles — piece glyph (♛ ♜ ♝ ♞) in the team colour + name; first focused; Cancel kept.
 - **Game over** (dialog name "Game over"): emblem with a one-shot gold ray burst; title **Victory** / **Defeat** when
@@ -195,8 +196,8 @@ plays before unmount; the dialog is closed in the ref cleanup after the exit, as
 - **Resign vs computer:** a `resign()` action on `useComputer` (`engine/computer.ts`) that stops the clocks and the
   search and calls the store's existing `finish({ reason: 'resign', winner: <computer's colour> })`; the game-over
   dialog follows from `result`. The `finish` doc comment is widened to cover it. Two-player games keep Restart only.
-- **Flip board:** `update({ side })`; `CameraRig` already handles the side change. Hidden online, disabled during a
-  fight.
+- **Flip board:** `update({ side })`; `CameraRig` already handles the side change. Two-player games only, disabled
+  during a fight.
 - **Fullscreen:** `document.documentElement.requestFullscreen()` / `document.exitFullscreen()`, state from
   `fullscreenchange`; hidden when `document.fullscreenEnabled` is false.
 - New i18n strings in both `en` and `vi`.
@@ -205,7 +206,7 @@ plays before unmount; the dialog is closed in the ref cleanup after the exit, as
 
 | Where | Effect |
 |---|---|
-| Lobby | hero stagger (fade + 16 px rise), card hover lift/scale, card expand/collapse (`layout`), scroll reveal, CTA press scale .97 |
+| Lobby | hero stagger (fade + 16 px rise), card hover lift, cards ↔ setup panel cross-fade, scroll reveal, CTA press scale .97 |
 | Scene | slow lobby orbit (menu only) |
 | HUD | active clock glow, low-time pulse, Check toast, latest-move pill |
 | Dialogs | fade + scale open, fade close; game-over ray burst |
@@ -222,8 +223,8 @@ and scroll inside when needed, board never overflows the viewport.
 ### Accessibility
 
 Gold `focus-visible` ring (2 px, 2 px offset) on every interactive element; tooltips on hover and focus backed by
-`aria-label`; AA contrast for text; keyboard reachable lobby, HUD and dialogs; existing live regions kept; switches
-use `role="switch"` + `aria-checked`; Segmented groups keep `role="group"` + `aria-pressed`.
+`aria-label`; AA contrast for text; keyboard reachable lobby, HUD and dialogs; existing live regions kept; on/off toggles
+are buttons with `aria-pressed` drawn as switches (e2e reads `aria-pressed` on "Mute all sound"); Segmented groups keep `role="group"` + `aria-pressed`.
 
 ### Performance
 
@@ -243,7 +244,9 @@ use `role="switch"` + `aria-checked`; Segmented groups keep `role="group"` + `ar
 - Change: `app/globals.css`, `app/layout.tsx`, `ui/Game.tsx`, `ui/MainMenu.tsx`, `ui/Profile.tsx`, `ui/Hud.tsx`,
   `ui/Modal.tsx`, `ui/PauseMenu.tsx`, `ui/Settings.tsx`, `ui/PromotionChooser.tsx`, `ui/GameOverModal.tsx`,
   `ui/Cinematic.tsx`, `ui/i18n.ts`, `state/settings.ts` (+ test), `engine/computer.ts` (+ test) for resign, `state/store.ts` (comment only), `scene/theme.ts`, `scene/Scene.tsx`, `scene/CameraRig.tsx`, `scene/tween.ts`, `package.json` (+ `motion`).
-- e2e: one new spec step — resign against the computer.
+- e2e: `local.spec.ts` clicks "Two players" before Start; `online.spec.ts` resigns from the HUD's Resign button;
+  new test — resign against the computer. Player names render once in the DOM (the HUD rearranges with one CSS
+  grid), because `getByText` also matches hidden copies.
 
 ## Testing and acceptance
 
