@@ -10,6 +10,7 @@ import { useSettings } from '@/state/settings';
 import { Cinematic } from './Cinematic';
 import { GameOverModal } from './GameOverModal';
 import { Hud } from './Hud';
+import { CheckToast } from './hud/CheckToast';
 import { useT } from './i18n';
 import { MainMenu } from './MainMenu';
 import { PauseMenu } from './PauseMenu';
@@ -32,6 +33,7 @@ export function Game() {
   // The scene stays mounted behind every screen, so switching screens never rebuilds it or loses a game.
   const [screen, setScreen] = useState<'menu' | 'playing' | 'paused'>('menu');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const menu = screen === 'menu';
 
   // After mount, not at store creation, so the server and first client render agree.
   useEffect(() => void useSettings.persist.rehydrate(), []);
@@ -92,12 +94,23 @@ export function Game() {
     <LazyMotion features={loadMotion} strict>
       <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>
         <main className="relative h-dvh overflow-hidden bg-navy text-ivory">
-          <div inert={screen === 'menu'} className="flex h-full flex-col landscape:flex-row">
-            <div className="relative min-h-0 min-w-0 flex-1">
-              <Scene orbit={screen === 'menu'} />
+          {/* Behind the lobby the scene takes the whole window and the HUD is not drawn. */}
+          <div
+            inert={menu}
+            className={
+              menu
+                ? 'h-full'
+                : "grid h-full grid-rows-[auto_minmax(0,1fr)_auto_auto_auto] [grid-template-areas:'opp'_'board'_'status'_'me'_'bar'] landscape:grid-cols-[minmax(0,1fr)_18rem] landscape:grid-rows-[auto_auto_auto_auto_minmax(0,1fr)_auto_auto] landscape:[grid-template-areas:'board_icons'_'board_opp'_'board_status'_'board_input'_'board_moves'_'board_me'_'board_actions'] xl:landscape:grid-cols-[minmax(0,1fr)_20rem] short:landscape:grid-cols-[minmax(0,1fr)_15rem]"
+            }
+          >
+            {/* the side panel's surface, behind its grid items */}
+            {!menu && <div aria-hidden className="hidden border-l border-gold/15 bg-surface landscape:block landscape:[grid-area:1/2/-1/3]" />}
+            <div className="relative h-full min-h-0 min-w-0 [grid-area:board]">
+              <Scene orbit={menu} />
               <Cinematic />
+              <CheckToast />
             </div>
-            <Hud onPause={() => setScreen('paused')} />
+            {!menu && <Hud onPause={() => setScreen('paused')} />}
           </div>
           <AnimatePresence>
             {screen === 'menu' && <MainMenu key="menu" onPlay={() => setScreen('playing')} onSettings={() => setSettingsOpen(true)} />}

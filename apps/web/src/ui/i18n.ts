@@ -49,7 +49,6 @@ const en = {
   level: { beginner: 'Beginner', easy: 'Easy', medium: 'Medium', hard: 'Hard' },
   unlimited: 'Unlimited',
   thinking: 'The computer is thinking…',
-  computer: 'computer',
   engineError: 'The chess engine could not be started.',
   timeControl: 'Time for each side',
   minutes: (count: number) => `${count} min`,
@@ -121,6 +120,13 @@ const en = {
     { title: 'Your keyboard, your language', body: 'Type moves like Nf3, and play in English or Tiếng Việt.' },
   ],
   footerRights: (year: number) => `© ${year} Combat Chess`,
+  sound: 'Sound',
+  flip: 'Flip board',
+  fullscreen: 'Full screen',
+  exitFullscreen: 'Exit full screen',
+  computerName: (level: string) => `Computer · ${level}`,
+  captured: 'Captured',
+  gameControls: 'Game controls',
 };
 
 export type Strings = typeof en;
@@ -174,7 +180,6 @@ const vi: Strings = {
   level: { beginner: 'Mới học', easy: 'Dễ', medium: 'Vừa', hard: 'Khó' },
   unlimited: 'Không giới hạn',
   thinking: 'Máy đang nghĩ…',
-  computer: 'máy',
   engineError: 'Không khởi động được máy chơi cờ.',
   timeControl: 'Thời gian mỗi bên',
   minutes: (count) => `${count} phút`,
@@ -246,6 +251,13 @@ const vi: Strings = {
     { title: 'Bàn phím và ngôn ngữ của bạn', body: 'Gõ nước đi như Nf3, chơi bằng tiếng Anh hoặc tiếng Việt.' },
   ],
   footerRights: (year) => `© ${year} Combat Chess`,
+  sound: 'Âm thanh',
+  flip: 'Lật bàn cờ',
+  fullscreen: 'Toàn màn hình',
+  exitFullscreen: 'Thoát toàn màn hình',
+  computerName: (level) => `Máy · ${level}`,
+  captured: 'Đã ăn',
+  gameControls: 'Điều khiển ván cờ',
 };
 
 const STRINGS = { en, vi };

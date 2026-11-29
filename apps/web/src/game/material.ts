@@ -4,7 +4,8 @@ import type { Piece } from './types';
 const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const START = { q: 1, r: 2, b: 2, n: 2 } as const; // and 8 pawns
 
-export const GLYPH: Record<PieceSymbol, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+// U+FE0E asks for the text form: iOS would otherwise draw the pawn as an emoji and ignore the team colour.
+export const GLYPH: Record<PieceSymbol, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟\uFE0E' };
 
 /** The pieces `color` has lost, most valuable first. A promoted pawn shows up as an extra piece, not a loss. */
 function lost(pieces: Piece[], color: Color): PieceSymbol[] {
