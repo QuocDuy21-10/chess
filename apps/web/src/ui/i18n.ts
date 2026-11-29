@@ -127,6 +127,14 @@ const en = {
   computerName: (level: string) => `Computer · ${level}`,
   captured: 'Captured',
   gameControls: 'Game controls',
+  victory: 'Victory',
+  defeat: 'Defeat',
+  drawTitle: 'Draw',
+  wins: (team: string) => `${team} wins`,
+  moveCount: (count: number) => `${count} ${count === 1 ? 'move' : 'moves'}`,
+  reduceMotion: 'Reduce motion',
+  motion: 'Motion',
+  about: 'About',
 };
 
 export type Strings = typeof en;
@@ -258,6 +266,14 @@ const vi: Strings = {
   computerName: (level) => `Máy · ${level}`,
   captured: 'Đã ăn',
   gameControls: 'Điều khiển ván cờ',
+  victory: 'Chiến thắng',
+  defeat: 'Thất bại',
+  drawTitle: 'Hòa',
+  wins: (team) => `${team} thắng`,
+  moveCount: (count) => `${count} nước`,
+  reduceMotion: 'Giảm chuyển động',
+  motion: 'Chuyển động',
+  about: 'Thông tin',
 };
 
 const STRINGS = { en, vi };
