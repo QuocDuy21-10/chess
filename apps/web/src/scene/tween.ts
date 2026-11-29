@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from '@/state/settings';
+
 interface Tween {
   elapsed: number;
   ms: number;
@@ -7,8 +9,7 @@ interface Tween {
 
 const active = new Set<Tween>();
 
-export const reducedMotion = () =>
-  typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const reducedMotion = prefersReducedMotion;
 
 /** Calls `update(t)` with t from 0 to 1 over `ms`, driven by tickTweens. Resolves after update(1). */
 export function tween(ms: number, update: (t: number) => void): Promise<void> {

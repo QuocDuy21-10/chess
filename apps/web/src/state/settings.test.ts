@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { sanitize, useSettings } from './settings';
+import { prefersReducedMotion, sanitize, useSettings } from './settings';
 
 const DEFAULTS = {
   lang: 'en',
@@ -9,6 +9,7 @@ const DEFAULTS = {
   muted: false,
   computerLevel: 'easy',
   computerMinutes: 0,
+  reduceMotion: false,
 } as const;
 const stored = new Map<string, string>();
 
@@ -75,4 +76,19 @@ test("the computer's level and time are kept when valid, and fall back otherwise
     computerLevel: 'easy',
     computerMinutes: 0,
   });
+});
+
+test('reduce motion is stored only when it is exactly true', () => {
+  expect(sanitize({ reduceMotion: true }).reduceMotion).toBe(true);
+  expect(sanitize({ reduceMotion: 'yes' }).reduceMotion).toBe(false);
+});
+
+test('reduced motion follows the setting or the operating system', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  expect(prefersReducedMotion()).toBe(false);
+  useSettings.setState({ reduceMotion: true });
+  expect(prefersReducedMotion()).toBe(true);
+  useSettings.setState({ reduceMotion: false });
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  expect(prefersReducedMotion()).toBe(true);
 });

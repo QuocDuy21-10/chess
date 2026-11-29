@@ -14,6 +14,7 @@ interface Values {
   muted: boolean;
   computerLevel: Level; // the strength last chosen against the computer
   computerMinutes: number; // the time a side last chosen against the computer; 0: no clock
+  reduceMotion: boolean; // fewer camera moves and transitions, on top of the operating system's own setting
 }
 
 interface Settings extends Values {
@@ -36,6 +37,7 @@ export function sanitize(stored: unknown): Values {
     muted: s.muted === true,
     computerLevel: LEVELS.includes(s.computerLevel as Level) ? (s.computerLevel as Level) : 'easy',
     computerMinutes: COMPUTER_TIMES.includes(s.computerMinutes as number) ? (s.computerMinutes as number) : 0,
+    reduceMotion: s.reduceMotion === true,
   };
 }
 
@@ -75,6 +77,7 @@ export const useSettings = create<Settings>()(
       muted: false,
       computerLevel: 'easy',
       computerMinutes: 0,
+      reduceMotion: false,
       update: (patch) => set(patch),
     }),
     {
@@ -86,6 +89,11 @@ export const useSettings = create<Settings>()(
     },
   ),
 );
+
+/** The player asked for less motion, in Settings or in the operating system. */
+export const prefersReducedMotion = () =>
+  useSettings.getState().reduceMotion ||
+  (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 useSettings.subscribe((s) => {
   setMuted(s.muted);
