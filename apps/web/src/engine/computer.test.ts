@@ -186,3 +186,19 @@ test('stopping leaves the computer mode and shuts the engine down', async () => 
   expect(computer()).toMatchObject({ active: false, error: null, running: null });
   expect(game()).toMatchObject({ mode: 'local', seat: null });
 });
+
+test('resigning hands the game to the computer and stops the clocks', async () => {
+  useSettings.setState({ computerMinutes: 5 });
+  const { engine } = fakeEngine();
+  await computer().start(engine);
+  expect(computer().running).toBe('w'); // the player's clock runs
+  computer().resign();
+  expect(game().result).toEqual({ reason: 'resign', winner: 'b' });
+  expect(game().phase).toBe('gameOver');
+  expect(computer().running).toBeNull();
+});
+
+test('resigning does nothing outside a game against the computer', () => {
+  computer().resign();
+  expect(game().result).toBeNull();
+});
