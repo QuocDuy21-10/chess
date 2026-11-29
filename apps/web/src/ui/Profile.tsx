@@ -6,9 +6,7 @@ import { useAccount } from '@/net/account';
 import { TEAM } from '@/scene/theme';
 import { useSettings } from '@/state/settings';
 import { resultText, useT, type Strings } from './i18n';
-
-const primary = 'min-h-11 rounded-lg bg-amber-600 px-4 py-2 font-medium hover:bg-amber-500 disabled:opacity-50';
-const secondary = 'min-h-11 rounded-lg border border-stone-600 px-4 py-2 hover:bg-stone-800 disabled:opacity-50';
+import { BUTTON, FIELD } from './kit';
 
 /** Win, loss or draw, from the side of the player whose history this is. */
 function outcome(t: Strings, game: HistoryEntry): string {
@@ -78,7 +76,7 @@ export function ProfilePanel({ onBack }: { onBack: () => void }) {
   return (
     <>
       <form onSubmit={save} className="flex flex-col gap-2">
-        <label htmlFor="display-name" className="text-sm text-stone-300">
+        <label htmlFor="display-name" className="text-sm text-muted">
           {t.displayName}
         </label>
         <div className="flex gap-2">
@@ -93,56 +91,60 @@ export function ProfilePanel({ onBack }: { onBack: () => void }) {
               setName(event.target.value);
               setSaving('idle');
             }}
-            className="min-h-11 min-w-0 flex-1 rounded-lg bg-stone-800 px-3 py-2 text-stone-100 aria-invalid:outline aria-invalid:outline-red-400"
+            className={`${FIELD} flex-1`}
           />
-          <button type="submit" disabled={saving === 'busy'} className={primary}>
+          <button type="submit" disabled={saving === 'busy'} className={BUTTON.primary}>
             {saving === 'saved' ? t.saved : t.save}
           </button>
         </div>
-        <p id="name-rule" role={saving === 'refused' ? 'alert' : undefined} className={`text-sm ${saving === 'refused' ? 'text-red-400' : 'text-stone-400'}`}>
+        <p id="name-rule" role={saving === 'refused' ? 'alert' : undefined} className={`text-sm ${saving === 'refused' ? 'text-danger' : 'text-muted'}`}>
           {t.nameRule}
         </p>
       </form>
 
       <section aria-labelledby="history-title" className="flex flex-col gap-2">
-        <h2 id="history-title" className="text-sm text-stone-300">
+        <h2 id="history-title" className="text-sm font-semibold tracking-wide text-gold uppercase">
           {t.matchHistory}
         </h2>
         {failed && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-sm text-danger">
             {t.historyError}
           </p>
         )}
-        {!loading && !failed && games.length === 0 && <p className="text-sm text-stone-400">{t.noGames}</p>}
+        {!loading && !failed && games.length === 0 && <p className="text-sm text-muted">{t.noGames}</p>}
         <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto">
           {games.map((game) => (
-            <li key={game.id} className="flex items-center gap-3 rounded-lg bg-stone-800 px-3 py-2 text-sm">
+            <li key={game.id} className="flex items-center gap-3 rounded-md border border-line bg-ink/40 px-3 py-2 text-sm">
               <span aria-hidden className="size-3 shrink-0 rounded-full" style={{ background: TEAM[game.color] }} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">
                   {outcome(t, game)} · {game.opponent.name}
                 </span>
-                <span className="block truncate text-stone-400">
+                <span className="block truncate text-muted">
                   {resultText(t, game.result)} · {t.minutes(game.minutes)} · {date.format(new Date(game.endedAt))}
                 </span>
               </span>
-              <span className="font-mono">{signed(game.delta)}</span>
+              <span
+                className={`font-semibold tabular-nums ${game.delta > 0 ? 'text-emerald-bright' : game.delta < 0 ? 'text-danger' : 'text-muted'}`}
+              >
+                {signed(game.delta)}
+              </span>
             </li>
           ))}
         </ul>
         {loading && (
-          <p role="status" className="text-sm text-stone-400">
+          <p role="status" className="text-sm text-muted">
             {t.loadingHistory}
           </p>
         )}
         {next && !loading && (
-          <button onClick={loadMore} className={secondary}>
+          <button onClick={loadMore} className={BUTTON.secondary}>
             {t.loadMore}
           </button>
         )}
       </section>
 
-      <button onClick={onBack} className={secondary}>
+      <button onClick={onBack} className={BUTTON.secondary}>
         {t.back}
       </button>
     </>

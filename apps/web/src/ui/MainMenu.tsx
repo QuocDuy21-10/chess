@@ -1,19 +1,18 @@
 'use client';
 
-import { TIME_CONTROLS } from '@chess/shared/protocol';
 import { AnimatePresence, m } from 'motion/react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useComputer } from '@/engine/computer';
 import { prefetchEngine } from '@/engine/prefetch';
 import { useAccount } from '@/net/account';
 import { useOnline } from '@/net/online';
-import { serverUrl } from '@/net/server';
 import { prefersReducedMotion } from '@/state/settings';
 import { useGame } from '@/state/store';
 import { useT } from './i18n';
 import { ChevronRight, Cpu, Crown, Gear, Globe, Users } from './icons';
-import { BUTTON, CARD, FIELD, IconButton } from './kit';
+import { BUTTON, CARD, IconButton } from './kit';
 import { ComputerPanel } from './lobby/ComputerPanel';
+import { AccountChip, OnlinePanel } from './lobby/OnlinePanel';
 import { Showcase } from './lobby/Showcase';
 import { SidePicker } from './lobby/SidePicker';
 import { EASE, rise } from './motion';
@@ -100,7 +99,7 @@ export function MainMenu({ onPlay, onSettings }: { onPlay: () => void; onSetting
             {t.title}
           </span>
           <div className="flex items-center gap-2">
-            {/* AccountChip joins here in Task 7 */}
+            <AccountChip onOpen={() => setPanel('profile')} />
             <IconButton label={t.settings} icon={<Gear />} onClick={onSettings} />
           </div>
         </header>
@@ -240,170 +239,5 @@ function ModeCard(props: { icon: ReactNode; title: string; description: string; 
       </span>
       <ChevronRight className="size-5 text-gold transition-transform group-hover:translate-x-1 md:hidden lg:block" />
     </m.button>
-  );
-}
-
-/** Signing in; then choosing a time and creating a room, then waiting in it with the invite link. */
-function OnlinePanel({ onBack, onProfile }: { onBack: () => void; onProfile: () => void }) {
-  const t = useT();
-  const account = useAccount((s) => s.status);
-  const user = useAccount((s) => s.user);
-  const providers = useAccount((s) => s.providers);
-  const loginFailed = useAccount((s) => s.loginFailed);
-  const logout = useAccount((s) => s.logout);
-  const status = useOnline((s) => s.status);
-  const roomId = useOnline((s) => s.roomId);
-  const error = useOnline((s) => s.error);
-  const create = useOnline((s) => s.create);
-  const leave = useOnline((s) => s.leave);
-  const animating = useGame((s) => s.phase === 'animating');
-  const [minutes, setMinutes] = useState(10);
-  const [copied, setCopied] = useState(false);
-  const link = useRef<HTMLInputElement>(null);
-
-  if (status === 'connecting') {
-    return (
-      <>
-        <p role="status" className="text-center text-muted">
-          {t.connecting}
-        </p>
-        <button autoFocus onClick={leave} className={BUTTON.secondary}>
-          {t.cancel}
-        </button>
-      </>
-    );
-  }
-
-  if (status === 'waiting' && roomId) {
-    const url = `${location.origin}${location.pathname}?room=${roomId}`;
-    const copy = async () => {
-      try {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-      } catch {
-        link.current?.select(); // no clipboard here (an http page, or permission refused): copy by hand
-      }
-    };
-    return (
-      <>
-        <p role="status" className="text-center text-muted">
-          {t.waitingOpponent}
-        </p>
-        <label className="flex flex-col gap-2 text-sm text-muted">
-          {t.inviteLink}
-          <input
-            ref={link}
-            readOnly
-            value={url}
-            onFocus={(event) => event.target.select()}
-            className={FIELD}
-          />
-        </label>
-        <button autoFocus onClick={copy} className={BUTTON.primary}>
-          {copied ? t.copied : t.copyLink}
-        </button>
-        <button onClick={leave} className={BUTTON.secondary}>
-          {t.cancel}
-        </button>
-      </>
-    );
-  }
-
-  if (account !== 'signed-in' || !user) {
-    // An invite link's ?room= rides along, so the sign-in comes back to the same room.
-    const returnTo = encodeURIComponent(location.pathname + location.search);
-    return (
-      <>
-        {account === 'loading' && (
-          <p role="status" className="text-center text-muted">
-            {t.loadingAccount}
-          </p>
-        )}
-        {account === 'unreachable' && (
-          <p role="alert" className="text-sm text-danger">
-            {t.onlineError.unreachable}
-          </p>
-        )}
-        {account === 'signed-out' && (
-          <>
-            <p role={loginFailed ? 'alert' : undefined} className={`text-sm ${loginFailed ? 'text-danger' : 'text-muted'}`}>
-              {loginFailed ? t.loginFailed : t.onlineError['signed-out']}
-            </p>
-            {providers.map((name, index) => (
-              <a
-                key={name}
-                autoFocus={index === 0}
-                href={`${serverUrl()}/auth/${name}?returnTo=${returnTo}`}
-                className={`${index === 0 ? BUTTON.primary : BUTTON.secondary}`}
-              >
-                {t.signInWith(t.provider[name] ?? name)}
-              </a>
-            ))}
-          </>
-        )}
-        <button autoFocus={account !== 'signed-out'} onClick={onBack} className={BUTTON.secondary}>
-          {t.back}
-        </button>
-      </>
-    );
-  }
-
-  return (
-    <>
-      <div className="flex items-center gap-3">
-        {user.avatar && (
-          // eslint-disable-next-line @next/next/no-img-element -- any provider's host; next/image would need each one listed
-          <img src={user.avatar} alt="" referrerPolicy="no-referrer" className="size-10 rounded-full" />
-        )}
-        <p className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{user.name}</span>
-          <span className="block text-sm text-muted">{t.rating(user.rating)}</span>
-        </p>
-      </div>
-      {error && error !== 'signed-out' && (
-        <p role="alert" className="text-sm text-danger">
-          {t.onlineError[error]}
-        </p>
-      )}
-      <div role="group" aria-labelledby="time-label" className="flex flex-col gap-2">
-        <span id="time-label" className="text-sm text-muted">
-          {t.timeControl}
-        </span>
-        <div className="flex gap-2">
-          {TIME_CONTROLS.map((value) => (
-            <button
-              key={value}
-              aria-pressed={minutes === value}
-              onClick={() => setMinutes(value)}
-              className={`${BUTTON.secondary} flex-1 aria-pressed:border-gold`}
-            >
-              {t.minutes(value)}
-            </button>
-          ))}
-        </div>
-      </div>
-      <button
-        autoFocus
-        onClick={() => {
-          useComputer.getState().stop();
-          create(minutes);
-        }}
-        disabled={animating}
-        className={BUTTON.primary}
-      >
-        {t.createRoom}
-      </button>
-      <div className="flex gap-2">
-        <button onClick={onProfile} className={`${BUTTON.secondary} flex-1`}>
-          {t.profile}
-        </button>
-        <button onClick={() => void logout()} className={`${BUTTON.secondary} flex-1`}>
-          {t.signOut}
-        </button>
-      </div>
-      <button onClick={onBack} className={BUTTON.secondary}>
-        {t.back}
-      </button>
-    </>
   );
 }
