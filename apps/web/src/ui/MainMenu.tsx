@@ -1,28 +1,32 @@
 'use client';
 
 import { TIME_CONTROLS } from '@chess/shared/protocol';
-import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, m } from 'motion/react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useComputer } from '@/engine/computer';
-import { COMPUTER_TIMES, LEVELS } from '@/engine/levels';
 import { prefetchEngine } from '@/engine/prefetch';
 import { useAccount } from '@/net/account';
 import { useOnline } from '@/net/online';
 import { serverUrl } from '@/net/server';
-import { TEAM } from '@/scene/theme';
-import { useSettings } from '@/state/settings';
+import { prefersReducedMotion } from '@/state/settings';
 import { useGame } from '@/state/store';
 import { useT } from './i18n';
+import { ChevronRight, Cpu, Crown, Gear, Globe, Users } from './icons';
+import { BUTTON, CARD, FIELD, IconButton } from './kit';
+import { ComputerPanel } from './lobby/ComputerPanel';
+import { Showcase } from './lobby/Showcase';
+import { SidePicker } from './lobby/SidePicker';
+import { EASE, rise } from './motion';
 import { ProfilePanel } from './Profile';
 
-const primary = 'min-h-11 rounded-lg bg-amber-600 px-4 py-2 font-medium hover:bg-amber-500 disabled:opacity-50';
-const secondary = 'min-h-11 rounded-lg border border-stone-600 px-4 py-2 hover:bg-stone-800 disabled:opacity-50';
-const pressed = 'aria-pressed:border-amber-500 aria-pressed:bg-stone-800';
+type Panel = 'cards' | 'two' | 'computer' | 'online' | 'profile';
 
-/** The opening screen: a layer over the dimmed scene. `onPlay` shows the board. */
+const scrollTo = (id: string) =>
+  document.getElementById(id)?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+
+/** The opening screen over the orbiting scene. `onPlay` shows the board. */
 export function MainMenu({ onPlay, onSettings }: { onPlay: () => void; onSettings: () => void }) {
   const t = useT();
-  const side = useSettings((s) => s.side);
-  const update = useSettings((s) => s.update);
   const computerOn = useComputer((s) => s.active);
   const computerFailed = useComputer((s) => s.error !== null);
   const stopComputer = useComputer((s) => s.stop);
@@ -32,15 +36,16 @@ export function MainMenu({ onPlay, onSettings }: { onPlay: () => void; onSetting
   const newGame = useGame((s) => s.newGame);
   const status = useOnline((s) => s.status);
   const failed = useOnline((s) => s.error !== null);
-  const [panel, setPanel] = useState<'main' | 'online' | 'computer' | 'profile'>('main');
+  const [panel, setPanel] = useState<Panel>('cards');
   // Each time the menu opens: the rating may have moved since.
   useEffect(() => void useAccount.getState().load(), []);
+
   const profile = panel === 'profile' && status === 'off';
   // The online panel also shows while a room is being set up, and to say why the last one ended.
   const online = !profile && (panel === 'online' || status !== 'off' || failed);
   // The computer panel also shows to say why the last game against the computer ended.
   const computer = !online && !profile && (panel === 'computer' || computerFailed);
-  const mode = online || profile ? t.playOnline : computer || computerOn ? t.playComputer : t.twoPlayers;
+  const active: Panel = profile ? 'profile' : online ? 'online' : computer ? 'computer' : panel === 'two' ? 'two' : 'cards';
 
   /** A new game in the current mode. Also plays the fade from black and the camera descent. */
   function again() {
@@ -55,95 +60,186 @@ export function MainMenu({ onPlay, onSettings }: { onPlay: () => void; onSetting
     onPlay();
   }
 
+  /** The fastest way in: the computer, at the strength and time chosen last. */
+  function playNow() {
+    prefetchEngine();
+    void useComputer.getState().start();
+    onPlay();
+  }
+
   function back() {
-    setPanel('main');
+    setPanel('cards');
     useOnline.setState({ error: null });
     useComputer.setState({ error: null });
   }
 
+  const titles: Record<Exclude<Panel, 'cards'>, string> = {
+    two: t.twoPlayers,
+    computer: t.playComputer,
+    online: t.playOnline,
+    profile: t.profile,
+  };
+
   return (
-    <div className="absolute inset-0 z-10 flex items-center justify-center overflow-y-auto bg-black/60 p-4">
-      <div className="flex w-full max-w-sm flex-col gap-4 rounded-xl bg-stone-900 p-6 text-stone-100 shadow-2xl">
-        <h1 className="text-center text-3xl font-bold">{t.title}</h1>
-        <p className="text-center text-stone-300">
-          {t.mode}: {mode}
-        </p>
-
-        {/* Once a room exists the seat is fixed, so the choice is hidden. */}
-        {status === 'off' && !profile && (
-          <div role="group" aria-labelledby="side-label" className="flex flex-col gap-2">
-            <span id="side-label" className="text-sm text-stone-300">
-              {t.sideLabel}
-            </span>
-            <div className="flex gap-2">
-              {(['w', 'b'] as const).map((color) => (
-                <button
-                  key={color}
-                  aria-pressed={side === color}
-                  disabled={animating} // a fight is using the camera
-                  onClick={() => update({ side: color })}
-                  className={`${secondary} ${pressed} flex flex-1 items-center justify-center gap-2`}
-                >
-                  <span aria-hidden className="size-3 rounded-full" style={{ background: TEAM[color] }} />
-                  {t.team[color]}
-                </button>
-              ))}
-            </div>
+    <m.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.25 }}
+      className="absolute inset-0 z-10 overflow-x-hidden overflow-y-auto"
+    >
+      {/* Keeps text readable over the orbiting scene. */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-0 bg-gradient-to-b from-ink/85 via-ink/55 to-ink/95 lg:bg-gradient-to-r lg:from-ink/95 lg:via-ink/70 lg:to-ink/10"
+      />
+      <div className="relative mx-auto flex min-h-dvh max-w-7xl flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8">
+        <header className="flex items-center justify-between gap-4 py-2">
+          <span className="flex items-center gap-2 font-display text-2xl font-semibold text-gold-light">
+            <Crown className="size-6 text-gold" />
+            {t.title}
+          </span>
+          <div className="flex items-center gap-2">
+            {/* AccountChip joins here in Task 7 */}
+            <IconButton label={t.settings} icon={<Gear />} onClick={onSettings} />
           </div>
-        )}
+        </header>
 
-        {profile ? (
-          <ProfilePanel onBack={() => setPanel('online')} />
-        ) : online ? (
-          <OnlinePanel
-            onBack={back}
-            onProfile={() => {
-              useOnline.setState({ error: null });
-              setPanel('profile');
-            }}
-          />
-        ) : computer ? (
-          <ComputerPanel onBack={back} onPlay={onPlay} />
-        ) : (
-          <>
-            {inProgress ? (
-              <>
-                <button autoFocus onClick={onPlay} className={primary}>
-                  {t.resume}
+        <section className="grid flex-1 items-center gap-10 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-16">
+          <div className="flex flex-col items-start gap-6">
+            <m.p {...rise(0)} className="text-xs font-semibold tracking-[0.2em] text-gold uppercase">
+              {t.heroEyebrow}
+            </m.p>
+            <m.h1 {...rise(1)} className="font-display text-display font-semibold text-balance text-ivory">
+              {t.heroTitle}
+            </m.h1>
+            <m.p {...rise(2)} className="max-w-md text-lg text-muted">
+              {t.heroLead}
+            </m.p>
+            <m.div {...rise(3)} className="flex flex-wrap gap-3">
+              {inProgress ? (
+                <>
+                  <button autoFocus onClick={onPlay} className={`${BUTTON.gold} px-6`}>
+                    {t.resume}
+                  </button>
+                  <button onClick={again} disabled={animating} className={BUTTON.secondary}>
+                    {t.newGame}
+                  </button>
+                </>
+              ) : (
+                <button
+                  autoFocus
+                  onPointerEnter={prefetchEngine}
+                  onClick={playNow}
+                  disabled={animating || status !== 'off'}
+                  className={`${BUTTON.gold} px-6 text-base`}
+                >
+                  {t.playNow}
                 </button>
-                <button onClick={again} disabled={animating} className={secondary}>
-                  {t.newGame}
-                </button>
-              </>
-            ) : (
-              <button autoFocus onClick={twoPlayers} className={primary}>
-                {t.start}
+              )}
+            </m.div>
+            <m.div {...rise(4)} className="flex gap-2 text-sm">
+              <button onClick={() => scrollTo('modes')} className={BUTTON.ghost}>
+                {t.chooseMode}
               </button>
-            )}
-            {computerOn && (
-              <button onClick={twoPlayers} disabled={animating} className={secondary}>
-                {t.twoPlayers}
+              <button onClick={() => scrollTo('how')} className={BUTTON.ghost}>
+                {t.howItPlays}
               </button>
-            )}
-            <button
-              onClick={() => {
-                prefetchEngine();
-                setPanel('computer');
-              }}
-              className={secondary}
-            >
-              {t.playComputer}
-            </button>
-            <button onClick={() => setPanel('online')} className={secondary}>
-              {t.playOnline}
-            </button>
-            <button onClick={onSettings} className={secondary}>
-              {t.settings}
-            </button>
-          </>
-        )}
+            </m.div>
+          </div>
+
+          <div id="modes" className="scroll-mt-6">
+            <AnimatePresence mode="wait" initial={false}>
+              {active === 'cards' ? (
+                <m.ul
+                  key="cards"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.25, ease: EASE }}
+                  className="grid gap-3 md:grid-cols-3 lg:grid-cols-1"
+                >
+                  <li>
+                    <ModeCard icon={<Users className="size-6" />} title={t.twoPlayers} description={t.modeTwoDesc} onClick={() => setPanel('two')} />
+                  </li>
+                  <li>
+                    <ModeCard
+                      icon={<Cpu className="size-6" />}
+                      title={t.playComputer}
+                      description={t.modeComputerDesc}
+                      onClick={() => {
+                        prefetchEngine();
+                        setPanel('computer');
+                      }}
+                    />
+                  </li>
+                  <li>
+                    <ModeCard icon={<Globe className="size-6" />} title={t.playOnline} description={t.modeOnlineDesc} onClick={() => setPanel('online')} />
+                  </li>
+                </m.ul>
+              ) : (
+                <m.div
+                  key={active}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.25, ease: EASE }}
+                  className={`${CARD} flex flex-col gap-4 p-5 sm:p-6`}
+                >
+                  <h2 className="font-display text-2xl font-semibold text-ivory">{titles[active]}</h2>
+                  {active === 'profile' ? (
+                    <ProfilePanel onBack={() => setPanel('online')} />
+                  ) : active === 'online' ? (
+                    <OnlinePanel
+                      onBack={back}
+                      onProfile={() => {
+                        useOnline.setState({ error: null });
+                        setPanel('profile');
+                      }}
+                    />
+                  ) : active === 'computer' ? (
+                    <ComputerPanel onBack={back} onPlay={onPlay} />
+                  ) : (
+                    <>
+                      <SidePicker />
+                      <button autoFocus onClick={twoPlayers} className={BUTTON.primary}>
+                        {t.start}
+                      </button>
+                      <button onClick={back} className={BUTTON.secondary}>
+                        {t.back}
+                      </button>
+                    </>
+                  )}
+                </m.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </section>
+
+        <Showcase />
       </div>
-    </div>
+    </m.div>
+  );
+}
+
+/** One way to play. Its accessible name is its title followed by its description. */
+function ModeCard(props: { icon: ReactNode; title: string; description: string; onClick: () => void }) {
+  return (
+    <m.button
+      whileHover={{ y: -3 }}
+      whileTap={{ scale: 0.98 }}
+      onClick={props.onClick}
+      className="group flex w-full items-center gap-4 rounded-lg border border-gold/15 bg-surface/85 p-4 text-left shadow-card backdrop-blur-md transition-colors duration-150 hover:border-gold/45 hover:bg-surface-2/90 md:h-full md:flex-col md:items-start lg:flex-row lg:items-center"
+    >
+      <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-md bg-emerald-deep text-emerald-bright ring-1 ring-emerald/40 transition-colors group-hover:text-gold-light">
+        {props.icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-xl font-semibold text-ivory">{props.title}</span>
+        <span className="block text-sm text-muted">{props.description}</span>
+      </span>
+      <ChevronRight className="size-5 text-gold transition-transform group-hover:translate-x-1 md:hidden lg:block" />
+    </m.button>
   );
 }
 
@@ -168,10 +264,10 @@ function OnlinePanel({ onBack, onProfile }: { onBack: () => void; onProfile: () 
   if (status === 'connecting') {
     return (
       <>
-        <p role="status" className="text-center text-stone-300">
+        <p role="status" className="text-center text-muted">
           {t.connecting}
         </p>
-        <button autoFocus onClick={leave} className={secondary}>
+        <button autoFocus onClick={leave} className={BUTTON.secondary}>
           {t.cancel}
         </button>
       </>
@@ -190,23 +286,23 @@ function OnlinePanel({ onBack, onProfile }: { onBack: () => void; onProfile: () 
     };
     return (
       <>
-        <p role="status" className="text-center text-stone-300">
+        <p role="status" className="text-center text-muted">
           {t.waitingOpponent}
         </p>
-        <label className="flex flex-col gap-2 text-sm text-stone-300">
+        <label className="flex flex-col gap-2 text-sm text-muted">
           {t.inviteLink}
           <input
             ref={link}
             readOnly
             value={url}
             onFocus={(event) => event.target.select()}
-            className="min-h-11 rounded-lg bg-stone-800 px-3 py-2 text-stone-100"
+            className={FIELD}
           />
         </label>
-        <button autoFocus onClick={copy} className={primary}>
+        <button autoFocus onClick={copy} className={BUTTON.primary}>
           {copied ? t.copied : t.copyLink}
         </button>
-        <button onClick={leave} className={secondary}>
+        <button onClick={leave} className={BUTTON.secondary}>
           {t.cancel}
         </button>
       </>
@@ -219,18 +315,18 @@ function OnlinePanel({ onBack, onProfile }: { onBack: () => void; onProfile: () 
     return (
       <>
         {account === 'loading' && (
-          <p role="status" className="text-center text-stone-300">
+          <p role="status" className="text-center text-muted">
             {t.loadingAccount}
           </p>
         )}
         {account === 'unreachable' && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-sm text-danger">
             {t.onlineError.unreachable}
           </p>
         )}
         {account === 'signed-out' && (
           <>
-            <p role={loginFailed ? 'alert' : undefined} className={`text-sm ${loginFailed ? 'text-red-400' : 'text-stone-300'}`}>
+            <p role={loginFailed ? 'alert' : undefined} className={`text-sm ${loginFailed ? 'text-danger' : 'text-muted'}`}>
               {loginFailed ? t.loginFailed : t.onlineError['signed-out']}
             </p>
             {providers.map((name, index) => (
@@ -238,14 +334,14 @@ function OnlinePanel({ onBack, onProfile }: { onBack: () => void; onProfile: () 
                 key={name}
                 autoFocus={index === 0}
                 href={`${serverUrl()}/auth/${name}?returnTo=${returnTo}`}
-                className={`${index === 0 ? primary : secondary} flex items-center justify-center`}
+                className={`${index === 0 ? BUTTON.primary : BUTTON.secondary}`}
               >
                 {t.signInWith(t.provider[name] ?? name)}
               </a>
             ))}
           </>
         )}
-        <button autoFocus={account !== 'signed-out'} onClick={onBack} className={secondary}>
+        <button autoFocus={account !== 'signed-out'} onClick={onBack} className={BUTTON.secondary}>
           {t.back}
         </button>
       </>
@@ -261,16 +357,16 @@ function OnlinePanel({ onBack, onProfile }: { onBack: () => void; onProfile: () 
         )}
         <p className="min-w-0 flex-1">
           <span className="block truncate font-medium">{user.name}</span>
-          <span className="block text-sm text-stone-300">{t.rating(user.rating)}</span>
+          <span className="block text-sm text-muted">{t.rating(user.rating)}</span>
         </p>
       </div>
       {error && error !== 'signed-out' && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {t.onlineError[error]}
         </p>
       )}
       <div role="group" aria-labelledby="time-label" className="flex flex-col gap-2">
-        <span id="time-label" className="text-sm text-stone-300">
+        <span id="time-label" className="text-sm text-muted">
           {t.timeControl}
         </span>
         <div className="flex gap-2">
@@ -279,7 +375,7 @@ function OnlinePanel({ onBack, onProfile }: { onBack: () => void; onProfile: () 
               key={value}
               aria-pressed={minutes === value}
               onClick={() => setMinutes(value)}
-              className={`${secondary} ${pressed} flex-1`}
+              className={`${BUTTON.secondary} flex-1 aria-pressed:border-gold`}
             >
               {t.minutes(value)}
             </button>
@@ -293,85 +389,19 @@ function OnlinePanel({ onBack, onProfile }: { onBack: () => void; onProfile: () 
           create(minutes);
         }}
         disabled={animating}
-        className={primary}
+        className={BUTTON.primary}
       >
         {t.createRoom}
       </button>
       <div className="flex gap-2">
-        <button onClick={onProfile} className={`${secondary} flex-1`}>
+        <button onClick={onProfile} className={`${BUTTON.secondary} flex-1`}>
           {t.profile}
         </button>
-        <button onClick={() => void logout()} className={`${secondary} flex-1`}>
+        <button onClick={() => void logout()} className={`${BUTTON.secondary} flex-1`}>
           {t.signOut}
         </button>
       </div>
-      <button onClick={onBack} className={secondary}>
-        {t.back}
-      </button>
-    </>
-  );
-}
-
-/** Choosing the computer's strength and the time, then starting. */
-function ComputerPanel({ onBack, onPlay }: { onBack: () => void; onPlay: () => void }) {
-  const t = useT();
-  const level = useSettings((s) => s.computerLevel);
-  const minutes = useSettings((s) => s.computerMinutes);
-  const update = useSettings((s) => s.update);
-  const failed = useComputer((s) => s.error !== null);
-  const start = useComputer((s) => s.start);
-  const animating = useGame((s) => s.phase === 'animating');
-
-  function begin() {
-    void start(); // the engine loads behind the camera's descent; the machine moves once it is ready
-    onPlay();
-  }
-
-  return (
-    <>
-      {failed && (
-        <p role="alert" className="text-sm text-red-400">
-          {t.engineError}
-        </p>
-      )}
-      <div role="group" aria-labelledby="level-label" className="flex flex-col gap-2">
-        <span id="level-label" className="text-sm text-stone-300">
-          {t.strength}
-        </span>
-        <div className="grid grid-cols-2 gap-2">
-          {LEVELS.map((value) => (
-            <button
-              key={value}
-              aria-pressed={level === value}
-              onClick={() => update({ computerLevel: value })}
-              className={`${secondary} ${pressed}`}
-            >
-              {t.level[value]}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div role="group" aria-labelledby="computer-time-label" className="flex flex-col gap-2">
-        <span id="computer-time-label" className="text-sm text-stone-300">
-          {t.timeControl}
-        </span>
-        <div className="grid grid-cols-2 gap-2">
-          {COMPUTER_TIMES.map((value) => (
-            <button
-              key={value}
-              aria-pressed={minutes === value}
-              onClick={() => update({ computerMinutes: value })}
-              className={`${secondary} ${pressed}`}
-            >
-              {value ? t.minutes(value) : t.unlimited}
-            </button>
-          ))}
-        </div>
-      </div>
-      <button autoFocus onClick={begin} disabled={animating} className={primary}>
-        {t.start}
-      </button>
-      <button onClick={onBack} className={secondary}>
+      <button onClick={onBack} className={BUTTON.secondary}>
         {t.back}
       </button>
     </>

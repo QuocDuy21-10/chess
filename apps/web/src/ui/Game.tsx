@@ -99,7 +99,9 @@ export function Game() {
             </div>
             <Hud onPause={() => setScreen('paused')} />
           </div>
-          {screen === 'menu' && <MainMenu onPlay={() => setScreen('playing')} onSettings={() => setSettingsOpen(true)} />}
+          <AnimatePresence>
+            {screen === 'menu' && <MainMenu key="menu" onPlay={() => setScreen('playing')} onSettings={() => setSettingsOpen(true)} />}
+          </AnimatePresence>
           <AnimatePresence>
             {screen === 'paused' && (
               <PauseMenu

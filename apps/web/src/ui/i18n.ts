@@ -42,7 +42,6 @@ const en = {
   loading: 'Loading the board…',
   noWebGL:
     'This game needs WebGL 2, which this browser or device does not provide. You can still follow and enter moves in the panel.',
-  mode: 'Mode',
   twoPlayers: 'Two players',
   playOnline: 'Play online',
   playComputer: 'Play the computer',
@@ -107,6 +106,21 @@ const en = {
   outcome: { win: 'Win', loss: 'Loss', draw: 'Draw' },
   loadingAccount: 'Checking your account…',
   loadingHistory: 'Loading…',
+  heroEyebrow: 'Living pieces · Real fights · Rated online',
+  heroTitle: 'Every capture is a duel.',
+  heroLead: 'Command an army that fights for every square. Outthink your rival, then watch the clash.',
+  playNow: 'Play now',
+  chooseMode: 'Choose a mode',
+  howItPlays: 'How it plays',
+  modeTwoDesc: 'A friend on this device',
+  modeComputerDesc: 'Stockfish, four strengths',
+  modeOnlineDesc: 'Rated games with an invite link',
+  features: [
+    { title: 'Captures are duels', body: 'Every capture plays out as a fight, filmed up close.' },
+    { title: 'Play anyone', body: 'A friend beside you, the computer at four strengths, or a rated game online.' },
+    { title: 'Your keyboard, your language', body: 'Type moves like Nf3, and play in English or Tiếng Việt.' },
+  ],
+  footerRights: (year: number) => `© ${year} Combat Chess`,
 };
 
 export type Strings = typeof en;
@@ -153,7 +167,6 @@ const vi: Strings = {
   loading: 'Đang tải bàn cờ…',
   noWebGL:
     'Trò chơi cần WebGL 2 mà trình duyệt hoặc thiết bị này không hỗ trợ. Bạn vẫn có thể theo dõi và nhập nước đi ở bảng bên cạnh.',
-  mode: 'Chế độ',
   twoPlayers: 'Hai người chơi',
   playOnline: 'Chơi online',
   playComputer: 'Chơi với máy',
@@ -218,6 +231,21 @@ const vi: Strings = {
   outcome: { win: 'Thắng', loss: 'Thua', draw: 'Hòa' },
   loadingAccount: 'Đang kiểm tra tài khoản…',
   loadingHistory: 'Đang tải…',
+  heroEyebrow: 'Quân cờ sống · Giao tranh thật · Xếp hạng online',
+  heroTitle: 'Mỗi nước ăn quân là một trận đấu.',
+  heroLead: 'Chỉ huy đạo quân chiến đấu vì từng ô cờ. Đi trước đối thủ một nước, rồi xem trận giao tranh.',
+  playNow: 'Chơi ngay',
+  chooseMode: 'Chọn chế độ',
+  howItPlays: 'Cách chơi',
+  modeTwoDesc: 'Hai người trên cùng thiết bị',
+  modeComputerDesc: 'Stockfish, bốn mức độ',
+  modeOnlineDesc: 'Ván xếp hạng qua link mời',
+  features: [
+    { title: 'Ăn quân là giao đấu', body: 'Mỗi lần ăn quân là một trận đấu được quay cận cảnh.' },
+    { title: 'Chơi với bất kỳ ai', body: 'Bạn bè bên cạnh, máy với bốn mức độ, hoặc ván xếp hạng online.' },
+    { title: 'Bàn phím và ngôn ngữ của bạn', body: 'Gõ nước đi như Nf3, chơi bằng tiếng Anh hoặc tiếng Việt.' },
+  ],
+  footerRights: (year) => `© ${year} Combat Chess`,
 };
 
 const STRINGS = { en, vi };
