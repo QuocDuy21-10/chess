@@ -140,6 +140,10 @@ export function MainMenu({ onPlay, onSettings }: { onPlay: () => void; onSetting
             <button onClick={onSettings} className={secondary}>
               {t.settings}
             </button>
+            {/* a new tab: leaving the page would lose the game */}
+            <a href="/privacy.html" target="_blank" className="text-center text-sm text-stone-400 underline">
+              {t.privacy}
+            </a>
           </>
         )}
       </div>
