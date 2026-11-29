@@ -1,5 +1,6 @@
 'use client';
 
+import { AnimatePresence, LazyMotion, MotionConfig } from 'motion/react';
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { setPaused } from '@/audio/audio';
@@ -22,8 +23,10 @@ const Scene = dynamic(() => import('@/scene/Scene'), {
 });
 
 function Loading() {
-  return <p className="p-8 text-center text-stone-400">{useT().loading}</p>;
+  return <p className="grid h-full place-items-center text-muted motion-safe:animate-pulse">{useT().loading}</p>;
 }
+
+const loadMotion = () => import('./motionFeatures').then((mod) => mod.default);
 
 export function Game() {
   // The scene stays mounted behind every screen, so switching screens never rebuilds it or loses a game.
@@ -37,6 +40,10 @@ export function Game() {
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+
+  const reduceMotion = useSettings((s) => s.reduceMotion);
+  // The CSS rule in globals.css that stills transitions reads this attribute.
+  useEffect(() => void document.documentElement.toggleAttribute('data-reduce-motion', reduceMotion), [reduceMotion]);
 
   useEffect(() => setPaused(screen === 'paused'), [screen]);
 
@@ -82,26 +89,33 @@ export function Game() {
   }, [screen]);
 
   return (
-    <main className="relative h-dvh bg-stone-950">
-      <div inert={screen === 'menu'} className="flex h-full flex-col landscape:flex-row">
-        <div className="relative min-h-0 min-w-0 flex-1">
-          <Scene />
-          <Cinematic />
-        </div>
-        <Hud onPause={() => setScreen('paused')} />
-      </div>
-      {screen === 'menu' && <MainMenu onPlay={() => setScreen('playing')} onSettings={() => setSettingsOpen(true)} />}
-      {screen === 'paused' && (
-        <PauseMenu
-          onResume={() => setScreen('playing')}
-          onSettings={() => setSettingsOpen(true)}
-          onMenu={() => setScreen('menu')}
-        />
-      )}
-      {/* Rendered after the pause menu so its dialog opens on top of it. */}
-      {settingsOpen && <Settings onClose={() => setSettingsOpen(false)} />}
-      <PromotionChooser />
-      <GameOverModal />
-    </main>
+    <LazyMotion features={loadMotion} strict>
+      <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>
+        <main className="relative h-dvh overflow-hidden bg-navy text-ivory">
+          <div inert={screen === 'menu'} className="flex h-full flex-col landscape:flex-row">
+            <div className="relative min-h-0 min-w-0 flex-1">
+              <Scene />
+              <Cinematic />
+            </div>
+            <Hud onPause={() => setScreen('paused')} />
+          </div>
+          {screen === 'menu' && <MainMenu onPlay={() => setScreen('playing')} onSettings={() => setSettingsOpen(true)} />}
+          <AnimatePresence>
+            {screen === 'paused' && (
+              <PauseMenu
+                key="pause"
+                onResume={() => setScreen('playing')}
+                onSettings={() => setSettingsOpen(true)}
+                onMenu={() => setScreen('menu')}
+              />
+            )}
+          </AnimatePresence>
+          {/* Rendered after the pause menu so its dialog opens on top of it. */}
+          <AnimatePresence>{settingsOpen && <Settings key="settings" onClose={() => setSettingsOpen(false)} />}</AnimatePresence>
+          <PromotionChooser />
+          <GameOverModal />
+        </main>
+      </MotionConfig>
+    </LazyMotion>
   );
 }

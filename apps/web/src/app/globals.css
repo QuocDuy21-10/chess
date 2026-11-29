@@ -1,4 +1,100 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+
+/* Phones held sideways: the side panel goes compact. */
+@custom-variant short (@media (max-height: 500px));
+
+@theme {
+  --color-ink: #090d14;
+  --color-navy: #0f1724;
+  --color-surface: #151e2c;
+  --color-surface-2: #1c2738;
+  --color-line: #2a3647;
+  --color-emerald: #1f7a5c;
+  --color-emerald-bright: #2fa37b;
+  --color-emerald-deep: #0f3d2e;
+  --color-gold: #c9a961;
+  --color-gold-light: #e6cf94;
+  --color-gold-deep: #8c7340;
+  --color-ivory: #f3ede0;
+  --color-muted: #a3acba;
+  --color-subtle: #6e7889;
+  --color-danger: #e0605a;
+
+  --font-display: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --text-display: clamp(2.5rem, 6vw, 4.5rem);
+  --text-display--line-height: 1.05;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.25rem;
+
+  --shadow-card: 0 12px 32px -12px rgb(0 0 0 / 0.6);
+  --shadow-raised: 0 24px 48px -16px rgb(0 0 0 / 0.7);
+  --shadow-glow-gold: 0 0 0 1px rgb(201 169 97 / 0.5), 0 8px 28px -6px rgb(201 169 97 / 0.35);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-pulse-danger: pulse-danger 1s var(--ease-out) infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes pulse-danger {
+    50% {
+      opacity: 0.55;
+    }
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ink);
+  }
+  body {
+    @apply bg-ink font-sans text-ivory antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: rgb(201 169 97 / 0.35);
+  }
+  dialog::backdrop {
+    transition: opacity 250ms var(--ease-out);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+/* The OS setting, or Settings › Reduce motion (Game.tsx sets the attribute). Motion's own animations follow MotionConfig. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+:root[data-reduce-motion] *,
+:root[data-reduce-motion] ::before,
+:root[data-reduce-motion] ::after,
+:root[data-reduce-motion] ::backdrop {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
 
 .fade-from-black {
   animation: fade-from-black 800ms ease-out forwards;
