@@ -43,6 +43,10 @@ export function Showcase() {
       <footer className="flex flex-col gap-1 border-t border-line/60 pt-4 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
         {/* the year at build and in the browser can differ on New Year's Eve */}
         <p suppressHydrationWarning>{t.footerRights(new Date().getFullYear())}</p>
+        {/* the page Google's sign-in screen links to; a new tab, because leaving this one would lose the game */}
+        <a href="/privacy.html" target="_blank" className="inline-flex min-h-11 items-center underline decoration-gold/40 underline-offset-2 hover:text-gold-light">
+          {t.privacy}
+        </a>
         <EngineCredit />
       </footer>
     </>
