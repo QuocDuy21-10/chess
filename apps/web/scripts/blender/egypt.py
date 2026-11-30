@@ -408,7 +408,8 @@ def collar(body, surface):
         dip = 0.13 if front else 0.07
         path = [(-0.13, neck - 0.03), (-0.085, neck - 0.03 - dip * 0.65), (0.0, neck - 0.03 - dip),
                 (0.085, neck - 0.03 - dip * 0.65), (0.13, neck - 0.03)]
-        parts.append(ribbon(body, "Collar", surface, path, 0.075, 0.045, lambda i, j: bands[j], front=front, across=3))
+        lift = 0.045 if front else 0.016  # the chest curves under the band; the back is nearly flat
+        parts.append(ribbon(body, "Collar", surface, path, 0.075, lift, lambda i, j: bands[j], front=front, across=3))
     return parts
 
 
