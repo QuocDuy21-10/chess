@@ -15,6 +15,8 @@ import sys
 import bmesh
 import bpy
 from mathutils import Matrix, Quaternion, Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 FPS = 30
 DECIMATE = float(os.environ.get("DECIMATE", "0.35"))
@@ -290,9 +292,26 @@ def head_box(body, eye_verts):
             "mid": (min(c.y for c in head) + max(c.y for c in head)) / 2}
 
 
+def face_bones(body):
+    """For each face, the short name of the bone that moves it most."""
+    names = [g.name.split(":")[-1] for g in body.vertex_groups]
+    bones = []
+    for poly in body.data.polygons:
+        total = {}
+        for i in poly.vertices:
+            for g in body.data.vertices[i].groups:
+                total[g.group] = total.get(g.group, 0.0) + g.weight
+        bones.append(names[max(total, key=total.get)] if total else "")
+    return bones
+
+
+TORSO = ("Hips", "Spine", "Spine1", "Spine2", "LeftShoulder", "RightShoulder")
+
+
 def shell(body, name, keep, offset, swatch):
-    """A garment lifted off the body: the faces where keep(centre, normal), pushed out by `offset` and painted
+    """A garment lifted off the body: the faces where keep(centre, normal, bone), pushed out by `offset` and painted
     swatch(centre). It keeps the body's weights, so it moves with it."""
+    bones = face_bones(body)
     obj = body.copy()
     obj.data = body.data.copy()
     obj.name = name
@@ -302,7 +321,9 @@ def shell(body, name, keep, offset, swatch):
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bm.normal_update()
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep(f.calc_center_median(), f.normal)], context="FACES")
+    bm.faces.ensure_lookup_table()
+    drop = [f for f in bm.faces if not keep(f.calc_center_median(), f.normal, bones[f.index])]
+    bmesh.ops.delete(bm, geom=drop, context="FACES")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     bm.normal_update()
     for v in bm.verts:
@@ -312,6 +333,70 @@ def shell(body, name, keep, offset, swatch):
     swatches = [swatch(p.center.copy()) for p in obj.data.polygons]
     set_uvs(obj, lambda p: swatches[p.index])
     return obj
+
+
+def skin_like(obj, body):
+    """Gives each vertex of `obj` the weights of the nearest vertex of the body."""
+    tree = KDTree(len(body.data.vertices))
+    for v in body.data.vertices:
+        tree.insert(v.co, v.index)
+    tree.balance()
+    names = [g.name for g in body.vertex_groups]
+    for v in obj.data.vertices:
+        _, nearest, _ = tree.find(v.co)
+        for g in body.data.vertices[nearest].groups:
+            group = obj.vertex_groups.get(names[g.group]) or obj.vertex_groups.new(name=names[g.group])
+            group.add([v.index], g.weight, "REPLACE")
+    return obj
+
+
+def torso_surface(body, bones=TORSO):
+    """The torso's skin as a ray target, so bands can be laid on the chest and back without catching the arms."""
+    owner = face_bones(body)
+    polys = [list(p.vertices) for p in body.data.polygons if owner[p.index] in bones]
+    return BVHTree.FromPolygons([v.co.copy() for v in body.data.vertices], polys)
+
+
+def ribbon(body, name, surface, path, width, offset, swatch, front=True, steps=14, across=4):
+    """A band laid on the chest (front) or back along `path`, a list of (x, z) points, painted swatch(step, column)."""
+    points = [Vector((x, z)) for x, z in path]
+    lengths = [(b - a).length for a, b in zip(points, points[1:])]
+    total = sum(lengths)
+
+    def along(d):
+        for (a, b), n in zip(zip(points, points[1:]), lengths):
+            if d <= n:
+                return a.lerp(b, d / n), (b - a).normalized()
+            d -= n
+        return points[-1], (points[-1] - points[-2]).normalized()
+
+    direction = Vector((0, 1, 0)) if front else Vector((0, -1, 0))
+    rows, last = [], [None] * (across + 1)
+    shape = Shape()
+    for i in range(steps + 1):
+        at, tangent = along(total * i / steps)
+        side = Vector((-tangent.y, tangent.x))
+        row = []
+        for j in range(across + 1):
+            p = at + side * width * (j / across - 0.5)
+            hit = surface.ray_cast(Vector((p.x, -2 if front else 2, p.y)), direction)[0]
+            if hit is None:  # off the torso: carry on at the depth of the row before, or of the body's middle
+                hit = Vector((p.x, last[j] if last[j] is not None else 0.0, p.y))
+            last[j] = hit.y
+            row.append(Vector((p.x, hit.y - offset * direction.y, p.y)))
+        rows.append(row)
+    for i in range(steps):
+        for j in range(across):
+            quad = [rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]]
+            normal = (quad[1] - quad[0]).cross(quad[3] - quad[0])
+            if normal.dot(direction) > 0:
+                quad.reverse()
+            shape.poly(quad, swatch(i, j))
+    bm = shape.bm
+    swatches = [f[shape.layer] for f in bm.faces]
+    obj = new_object(name, bm)
+    set_uvs(obj, lambda p: swatches[p.index])
+    return skin_like(obj, body)
 
 
 def _ring_radii(points, centre, segments, margin):
@@ -333,14 +418,18 @@ def drape(body, rig, name, z_top, z_bottom, swatch, margin=0.012, flare=0.065, s
     its own thigh (more the lower it hangs, up to `leg`), so a walking leg does not pass through it."""
     hips = rig.pose.bones[H("Hips")].head
     centre = Vector((hips.x, hips.y))
+    knee = rig.pose.bones[H("LeftLeg")].head.z
+    names = [g.name.split(":")[-1] for g in body.vertex_groups]
+    trunk = ("Hips", "Spine", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg")  # not the arms hanging beside
+    body_points = [v.co for v in body.data.vertices
+                   if v.groups and names[max(v.groups, key=lambda g: g.weight).group] in trunk]
     bm = bmesh.new()
     layer = bm.faces.layers.int.new("swatch")
     prev, rows = None, []
     for r in range(rings):
         t = r / (rings - 1)
         z = z_top + (z_bottom - z_top) * t
-        # arms hang beside the hips: leave out what lies far from the body's axis
-        pts = [v.co for v in body.data.vertices if abs(v.co.z - z) < 0.012 and abs(v.co.x - centre.x) < 0.24]
+        pts = [co for co in body_points if abs(co.z - z) < 0.02]
         radii = _ring_radii(pts, centre, segments, margin + flare * t * t)
         if prev:  # never tighter than the ring above: a skirt hangs, it does not cling between the legs
             radii = [max(a, b * 0.98) for a, b in zip(radii, prev)]
@@ -364,13 +453,17 @@ def drape(body, rig, name, z_top, z_bottom, swatch, margin=0.012, flare=0.065, s
     front = min((c.co for c in rows[0]), key=lambda c: c.y).copy()
     obj = new_object(name, bm)
     set_uvs(obj, lambda p: swatches[p.index])
-    hip_g, left, right = (obj.vertex_groups.new(name=H(n)) for n in ("Hips", "LeftUpLeg", "RightUpLeg"))
+    group = {n: obj.vertex_groups.new(name=H(n))
+             for n in ("Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg")}
     for v in obj.data.vertices:
         t = min(max((z_top - v.co.z) / (z_top - z_bottom), 0), 1)
         side = v.co.x - centre.x
+        which = "Left" if side > 0 else "Right"
         w = leg * min(t * 1.6, 1) * min(abs(side) / 0.03, 1)  # the centre line stays with the hips
-        hip_g.add([v.index], 1 - w, "REPLACE")
-        (left if side > 0 else right).add([v.index], w, "REPLACE")
+        shin = 0.65 * min(max((knee - v.co.z) / 0.2, 0), 1)  # a long robe bends with the knees
+        group["Hips"].add([v.index], 1 - w, "REPLACE")
+        group[which + "UpLeg"].add([v.index], w * (1 - shin), "REPLACE")
+        group[which + "Leg"].add([v.index], w * shin, "REPLACE")
     obj["front"] = tuple(front)
     return obj
 
@@ -563,8 +656,8 @@ def buckle(rig):
 def kneel(rig, bow=30):
     """Down on both knees, the back bent forward by `bow` degrees and the head bowed."""
     hips = pbone(rig, "Hips")
-    shift(hips, (0, 0.05, 0.12 - hips.head.z * 0.55))
-    legs(rig, (0.08, -0.35, -0.94), (0.05, 1.0, -0.06), (-0.08, -0.35, -0.94), (-0.05, 1.0, -0.06))
+    legs(rig, (0.08, -0.35, -0.94), (0.05, 1.0, -0.08), (-0.08, -0.35, -0.94), (-0.05, 1.0, -0.08))
+    shift(hips, (0, 0.05, 0.07 - pbone(rig, "LeftLeg").head.z))  # the knees on the floor, whatever the cloth does
     turn(pbone(rig, "Spine"), LEFT, bow * 0.5)
     turn(pbone(rig, "Spine1"), LEFT, bow * 0.5)
     turn(pbone(rig, "Head"), LEFT, bow * 0.7)
@@ -600,6 +693,33 @@ def make_clips(rig, clips, animated, scaled=()):
     rig.animation_data.action = None
     reset(rig)
     return actions
+
+
+def lowest_now(body):
+    """The lowest point of the body in its current pose."""
+    update()
+    evaluated = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    return min((evaluated.matrix_world @ v.co).z for v in evaluated.data.vertices)
+
+
+def grounded(pose):
+    """`pose`, then lifted or lowered so the body rests on the floor: for the poses of a fallen piece."""
+    def posed(rig):
+        pose(rig)
+        body = next(child for child in rig.children if child.type == "MESH")
+        root = rig.pose.bones.get(H("Hips")) or rig.pose.bones["Root"]
+        shift(root, (0, 0, -lowest_now(body)))
+    return posed
+
+
+def lowest(body, rig, action, frame):
+    """The lowest point in a clip's frame: a fallen piece should rest on the floor, not float or sink."""
+    rig.animation_data.action = action
+    bpy.context.scene.frame_set(frame)
+    z = lowest_now(body)
+    rig.animation_data.action = None
+    reset(rig)
+    return z
 
 
 def tri_count(obj):
@@ -670,5 +790,8 @@ def main(build):
     if out:  # before the renders, which leave a clip's pose on the rig
         export(out)
         print("EGYPT exported", out, os.path.getsize(out))
+    for name in ("walk", "die"):
+        end = round(1 + clips[name][0] * FPS) if name == "die" else 1
+        print("EGYPT lowest point,", name, round(lowest(body, rig, actions[name], end), 3))
     if folder:
         renders(folder, body, rig, actions, clips)

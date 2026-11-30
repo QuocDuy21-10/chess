@@ -37,7 +37,7 @@ def hair(body, box):
     """Short cropped hair: the scalp's faces lifted off the head."""
     eyes = box["eyes"]
 
-    def scalp(c, n):
+    def scalp(c, n, bone):
         return c.z > box["top"] - 0.30 and (c.z > eyes.z + 0.035 or (c.y > eyes.y + 0.075 and c.z > eyes.z - 0.07))
 
     return E.shell(body, "Hair", scalp, 0.008, lambda c: E.HAIR)
@@ -123,7 +123,7 @@ CLIPS = {
     "walk": E.walk_clip(),
     "attack": (0.7, [(0.0, E.REST), (0.35, windup), (0.6, thrust), (1.0, E.REST)]),
     "hit": (0.5, [(0.0, E.REST), (0.3, hit), (1.0, E.REST)]),
-    "die": (1.0, [(0.0, E.REST), (0.4, E.buckle), (1.0, fall_sideways)]),
+    "die": (1.0, [(0.0, E.REST), (0.4, E.buckle), (1.0, E.grounded(fall_sideways))]),
 }
 
 
