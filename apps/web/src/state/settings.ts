@@ -1,3 +1,4 @@
+import { DEFAULT_CIV, isCivId, type CivId } from '@chess/shared/civs';
 import type { Color } from 'chess.js';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -15,6 +16,8 @@ interface Values {
   computerLevel: Level; // the strength last chosen against the computer
   computerMinutes: number; // the time a side last chosen against the computer; 0: no clock
   reduceMotion: boolean; // fewer camera moves and transitions, on top of the operating system's own setting
+  civ: CivId; // the player's civilization, in every mode
+  otherCiv: CivId; // the other army's, for two players on one device
 }
 
 interface Settings extends Values {
@@ -38,6 +41,8 @@ export function sanitize(stored: unknown): Values {
     computerLevel: LEVELS.includes(s.computerLevel as Level) ? (s.computerLevel as Level) : 'easy',
     computerMinutes: COMPUTER_TIMES.includes(s.computerMinutes as number) ? (s.computerMinutes as number) : 0,
     reduceMotion: s.reduceMotion === true,
+    civ: isCivId(s.civ) ? s.civ : DEFAULT_CIV,
+    otherCiv: isCivId(s.otherCiv) ? s.otherCiv : DEFAULT_CIV,
   };
 }
 
@@ -78,6 +83,8 @@ export const useSettings = create<Settings>()(
       computerLevel: 'easy',
       computerMinutes: 0,
       reduceMotion: false,
+      civ: DEFAULT_CIV,
+      otherCiv: DEFAULT_CIV,
       update: (patch) => set(patch),
     }),
     {
