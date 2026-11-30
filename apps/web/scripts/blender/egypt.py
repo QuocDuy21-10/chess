@@ -308,9 +308,9 @@ def face_bones(body):
 TORSO = ("Hips", "Spine", "Spine1", "Spine2", "LeftShoulder", "RightShoulder")
 
 
-def shell(body, name, keep, offset, swatch):
+def shell(body, name, keep, offset, swatch=None):
     """A garment lifted off the body: the faces where keep(centre, normal, bone), pushed out by `offset` and painted
-    swatch(centre). It keeps the body's weights, so it moves with it."""
+    swatch(centre), or left as the body is painted. It keeps the body's weights, so it moves with it."""
     bones = face_bones(body)
     obj = body.copy()
     obj.data = body.data.copy()
@@ -330,8 +330,9 @@ def shell(body, name, keep, offset, swatch):
         v.co += v.normal * offset
     bm.to_mesh(obj.data)
     bm.free()
-    swatches = [swatch(p.center.copy()) for p in obj.data.polygons]
-    set_uvs(obj, lambda p: swatches[p.index])
+    if swatch:
+        swatches = [swatch(p.center.copy()) for p in obj.data.polygons]
+        set_uvs(obj, lambda p: swatches[p.index])
     return obj
 
 
@@ -593,6 +594,176 @@ def join(body, parts):
     return body
 
 
+# ---------------------------------------------------------------- four-legged animals
+
+LEG_ENDS = [end + side for end in ("Front", "Back") for side in ("Left", "Right")]
+LEGS = [leg + part for leg in LEG_ENDS for part in ("Upper", "Lower", "Foot")]
+TRUNK = ["Spine1", "Spine2", "Spine3", "Neck", "Head"]
+QUADRUPED_BONES = ["Root", *TRUNK, "Tail1", "Tail2", *LEGS]
+
+
+def quad_armature(spec):
+    """An armature standing on four legs, facing -Y, sized by `spec` (metres): length (hips to shoulders), leg (hind
+    leg height), front_leg (fore leg height, else the same), chest, neck, head and tail."""
+    L, leg, fore = spec["length"], spec["leg"], spec.get("front_leg", spec["leg"])
+    rig = bpy.data.objects.new("Rig", bpy.data.armatures.new("Rig"))
+    bpy.context.scene.collection.objects.link(rig)
+    activate(rig, "EDIT")
+    bones = rig.data.edit_bones
+
+    def bone(name, head, tail, parent=None):
+        b = bones.new(name)
+        b.head, b.tail = Vector(head), Vector(tail)
+        b.parent = bones[parent] if parent else None
+
+    back, front = L / 2, -L / 2
+    chin = (0, front - spec["neck"] * 0.45, leg + spec["neck"] * 0.9)
+    bone("Root", (0, back, leg), (0, back, leg + 0.1))
+    bone("Spine1", (0, back, leg), (0, back - L / 3, leg + 0.02), "Root")
+    bone("Spine2", (0, back - L / 3, leg + 0.02), (0, front + L / 3, leg + 0.04), "Spine1")
+    bone("Spine3", (0, front + L / 3, leg + 0.04), (0, front, leg + 0.06), "Spine2")
+    bone("Neck", (0, front, leg + 0.06), chin, "Spine3")
+    bone("Head", chin, (chin[0], chin[1] - spec["head"], chin[2]), "Neck")
+    bone("Tail1", (0, back, leg), (0, back + spec["tail"] / 2, leg - 0.12), "Spine1")
+    bone("Tail2", (0, back + spec["tail"] / 2, leg - 0.12), (0, back + spec["tail"], leg - 0.2), "Tail1")
+    for end, y, height, parent in (("Front", front + 0.04, fore, "Spine3"), ("Back", back - 0.03, leg, "Spine1")):
+        top = leg + (0.02 if end == "Front" else 0.0)
+        for side, x in (("Left", spec["chest"] * 0.4), ("Right", -spec["chest"] * 0.4)):
+            knee, ankle = top - height * 0.5, top - height * 0.92
+            bone(f"{end}{side}Upper", (x, y, top), (x, y, knee), parent)
+            bone(f"{end}{side}Lower", (x, y, knee), (x, y, ankle), f"{end}{side}Upper")
+            bone(f"{end}{side}Foot", (x, y, ankle), (x, y - height * 0.16, ankle - height * 0.05), f"{end}{side}Lower")
+    activate(rig, "OBJECT")
+    for pb in rig.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+    return rig
+
+
+def _segment_distance(p, a, b):
+    ab = b - a
+    t = max(0.0, min(1.0, (p - a).dot(ab) / ab.length_squared))
+    return (p - (a + ab * t)).length
+
+
+def _trunk(rig, spec, colour, headless):
+    """The body, neck and skull as one smooth mesh, each vertex following the one or two nearest bones."""
+    k = spec["chest"] / 0.36
+    radius = {"Spine1": (0.15 * k, 0.14 * k), "Spine2": (0.14 * k, 0.155 * k), "Spine3": (0.17 * k, 0.15 * k),
+              "Neck": (0.11 * k, 0.065 * k), "Head": (0.075 * k, 0.05 * k)}
+    names = [n for n in TRUNK if not (headless and n == "Head")]
+    spans = {n: (rig.data.bones[n].head_local.copy(), rig.data.bones[n].tail_local.copy()) for n in TRUNK}
+    shape = Shape()
+    for name in names:
+        a, b = spans[name]
+        r0, r1 = radius[name]
+        shape.cone(a, b, r0, r1, colour, 14)
+        shape.ball(a, (r0, r0, r0), colour, 14, 9)
+        shape.ball(b, (r1, r1, r1), colour, 14, 9)
+    trunk = shape.build("Body")
+    remesh = trunk.modifiers.new("Remesh", "REMESH")
+    remesh.mode, remesh.voxel_size = "VOXEL", 0.022
+    apply_modifier(trunk, remesh.name)
+    smooth = trunk.modifiers.new("Smooth", "SMOOTH")
+    smooth.factor, smooth.iterations = 0.5, 6
+    apply_modifier(trunk, smooth.name)
+    dec = trunk.modifiers.new("Decimate", "DECIMATE")
+    dec.ratio = 0.22
+    apply_modifier(trunk, dec.name)
+    for poly in trunk.data.polygons:
+        poly.use_smooth = True
+    set_uvs(trunk, lambda p: colour)
+    groups = {n: trunk.vertex_groups.new(name=n) for n in TRUNK}
+    for v in trunk.data.vertices:
+        near = sorted((_segment_distance(v.co, *spans[n]) / max(radius[n]), n) for n in TRUNK)[:2]
+        weights = [1.0 / max(d, 0.05) ** 6 for d, _ in near]
+        for (_, name), w in zip(near, weights):
+            groups[name].add([v.index], w / sum(weights), "REPLACE")
+    if headless:  # the Head group still exists, for what is skinned to it later
+        skull = Shape()
+        a = spans["Head"][0]
+        skull.ball(a, (0.03, 0.03, 0.03), colour, 6, 4)
+        return [trunk, skull.build("Neckcap", "Head")]
+    return [trunk]
+
+
+def _limbs(rig, spec, colour):
+    """Legs and tail: tapering segments with round joints, each rigid to its bone."""
+    k = spec["chest"] / 0.36
+    profile = {"FrontUpper": (0.095, 0.052), "FrontLower": (0.052, 0.038), "BackUpper": (0.13, 0.058),
+               "BackLower": (0.056, 0.036)}
+    parts = []
+    for leg in LEG_ENDS:
+        end = "Front" if leg.startswith("Front") else "Back"
+        for part in ("Upper", "Lower"):
+            b = rig.data.bones[leg + part]
+            r0, r1 = (r * k for r in profile[end + part])
+            shape = Shape()
+            shape.cone(b.head_local, b.tail_local, r0, r1, colour, 10, smooth=True)
+            shape.ball(b.head_local, (r0, r0, r0), colour, 10, 6)
+            shape.ball(b.tail_local, (r1, r1, r1), colour, 10, 6)
+            parts.append(shape.build(b.name, b.name))
+        foot = rig.data.bones[leg + "Foot"]
+        a, b = foot.head_local.copy(), foot.tail_local.copy()
+        along = (b - a).normalized()
+        shape = Shape()
+        shape.cone(a, b, 0.038 * k, 0.045 * k, colour, 10, smooth=True)
+        shape.ball(b, (0.058 * k, 0.07 * k, 0.045 * k), colour, 10, 6)
+        for toe in (-1, 0, 1):
+            tip = b + Vector((toe * 0.03 * k, 0, 0)) + along * 0.045 * k
+            shape.ball(tip, (0.019 * k, 0.03 * k, 0.022 * k), colour, 6, 4)
+        parts.append(shape.build(leg + "Foot", leg + "Foot"))
+    for name, r0, r1 in (("Tail1", 0.04, 0.028), ("Tail2", 0.028, 0.02)):
+        b = rig.data.bones[name]
+        shape = Shape()
+        shape.cone(b.head_local, b.tail_local, r0 * k, r1 * k, colour, 8, smooth=True)
+        shape.ball(b.head_local, (r0 * k,) * 3, colour, 8, 5)
+        if name == "Tail2":
+            shape.ball(b.tail_local, (0.045 * k, 0.045 * k, 0.045 * k), HAIR, 8, 5)
+        parts.append(shape.build(name, name))
+    return parts
+
+
+def make_quadruped(spec, pose=None, colour=OCHRE, headless=False):
+    """A four-legged body and its rig. `pose(rig)`, when given, becomes the rest pose the mesh is built around.
+    `headless` leaves out the skull, for a head of another make."""
+    rig = quad_armature(spec)
+    if pose:
+        pose(rig)
+        activate(rig, "POSE")
+        bpy.ops.pose.armature_apply(selected=False)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        for pb in rig.pose.bones:
+            pb.rotation_mode = "QUATERNION"
+    parts = [*_trunk(rig, spec, colour, headless), *_limbs(rig, spec, colour)]
+    body = parts[0]
+    join(body, parts[1:])
+    body.name = "Body"
+    body.parent = rig
+    body.modifiers.new("Armature", "ARMATURE").object = rig
+    return body, rig
+
+
+def place(rig, name, point):
+    """Moves a bone's head (and all that hangs from it) to `point`."""
+    pb = rig.pose.bones[name]
+    shift(pb, Vector(point) - pb.head)
+
+
+def reach(rig, leg, target, foot=(0.0, -1.0, -0.3)):
+    """Two-bone inverse kinematics in the side plane: bends `leg` ("FrontLeft", ...) so that its ankle lands on
+    `target`. Fore legs bend backwards at the knee, hind legs forwards. The paw then points along `foot`."""
+    upper, lower = rig.pose.bones[leg + "Upper"], rig.pose.bones[leg + "Lower"]
+    a, b = upper.length, lower.length
+    to = Vector(target) - upper.head
+    d = max(abs(a - b) + 1e-4, min(a + b - 1e-4, to.length))
+    bend = math.acos(max(-1.0, min(1.0, (a * a + d * d - b * b) / (2 * a * d))))
+    if leg.startswith("Back"):
+        bend = -bend
+    aim(upper, Quaternion(LEFT, bend) @ to.normalized())
+    aim(lower, upper.head + to.normalized() * d - lower.head)
+    aim(rig.pose.bones[leg + "Foot"], foot)
+
+
 # ---------------------------------------------------------------- shared human poses
 
 HUMAN_ANIMATED = [H(n) for n in (
@@ -757,7 +928,8 @@ def render(path, body, yaw_deg=0.0, action=None, frame=1, rig=None):
         scene.collection.objects.link(cam)
     scene.camera = cam
     cam.data.lens = 50
-    height = max(v.co.z for v in body.data.vertices)
+    height = max(max(v.co.z for v in body.data.vertices), max(v.co.y for v in body.data.vertices) - min(
+        v.co.y for v in body.data.vertices))  # an animal is as long as it is tall
     dist, yaw = height * 2.5, math.radians(yaw_deg)
     cam.location = (math.sin(yaw) * -dist, -math.cos(yaw) * dist, height * 0.7)
     cam.rotation_euler = (Vector((0, 0, height * 0.47)) - cam.location).to_track_quat("-Z", "Y").to_euler()
