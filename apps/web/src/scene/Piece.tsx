@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber';
-import { Suspense, useEffect, useLayoutEffect, useRef } from 'react';
+import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef } from 'react';
 import { Vector3, type Group } from 'three';
-import { civ, DEFAULT_CIV } from '@/civs';
+import { civ } from '@/civs';
 import { squareToWorld } from '@/game/squares';
 import type { Piece, Point } from '@/game/types';
 import { useGame } from '@/state/store';
@@ -89,7 +89,9 @@ export function PieceActor({ piece }: { piece: Piece }) {
   const Built = BUILT[piece.type];
   const color = TEAM[piece.color];
   const built = <Built ref={rig} color={color} />;
-  const army = civ(DEFAULT_CIV);
+  const armyId = useGame((s) => s.armies[piece.color]);
+  // Deferred: while a new set loads, React keeps showing the old one instead of the Suspense fallback.
+  const army = civ(useDeferredValue(armyId));
   return (
     <group
       ref={group}
