@@ -8,6 +8,8 @@ const created: FakeAudio[] = [];
 class FakeAudio {
   loop = false;
   src: string;
+  paused = false;
+  load = vi.fn();
   constructor(src: string) {
     this.src = src;
     created.push(this);
@@ -15,21 +17,33 @@ class FakeAudio {
   play() {
     return Promise.resolve();
   }
+  pause() {
+    this.paused = true;
+  }
+  removeAttribute(name: string) {
+    if (name === 'src') this.src = '';
+  }
 }
 
-const node = () => ({ connect: vi.fn(), start: vi.fn(), gain: { value: 1, setTargetAtTime: vi.fn() } });
+const node = () => ({ connect: vi.fn(), disconnect: vi.fn(), start: vi.fn(), gain: { value: 1, setTargetAtTime: vi.fn() } });
+const sources: { element: FakeAudio; connect: ReturnType<typeof vi.fn> }[] = [];
 
 class FakeAudioContext {
   currentTime = 0;
   destination = {};
   createGain = node;
   createBufferSource = node;
-  createMediaElementSource = node;
+  createMediaElementSource = (element: FakeAudio) => {
+    const source = { ...node(), element };
+    sources.push(source);
+    return source;
+  };
   decodeAudioData = async () => ({});
 }
 
 beforeEach(() => {
   created.length = 0;
+  sources.length = 0;
   vi.resetModules();
   vi.stubGlobal('window', new EventTarget());
   vi.stubGlobal('AudioContext', FakeAudioContext);
@@ -79,4 +93,40 @@ test('with the music at 0 it is not downloaded; raising it starts it, and loweri
   audio.setVolume('music', 0);
   audio.setVolume('music', 1);
   expect(music()).toHaveLength(1);
+});
+
+/** The level a track is heading for: the last target set on the gain its source feeds. */
+function heading(url: string) {
+  const source = sources.find((s) => s.element.src === url)!;
+  const gain = source.connect.mock.calls[0][0] as ReturnType<typeof node>;
+  return gain.gain.setTargetAtTime.mock.calls.at(-1)?.[0];
+}
+
+test('two tracks play together, the focused one heard; refocusing crossfades without restarting either', async () => {
+  const audio = await firstClick((a) => a.setMusic(['/audio/a.mp3', '/audio/b.mp3'], '/audio/a.mp3'));
+  expect(created.map((element) => element.src)).toEqual(['/audio/a.mp3', '/audio/b.mp3']);
+  expect(created.every((element) => element.loop)).toBe(true);
+  expect([heading('/audio/a.mp3'), heading('/audio/b.mp3')]).toEqual([1, 0]);
+
+  audio.setMusic(['/audio/a.mp3', '/audio/b.mp3'], '/audio/b.mp3');
+  expect(created).toHaveLength(2);
+  expect([heading('/audio/a.mp3'), heading('/audio/b.mp3')]).toEqual([0, 1]);
+});
+
+test('a track no longer wanted stops and stops downloading', async () => {
+  const audio = await firstClick((a) => a.setMusic(['/audio/a.mp3', '/audio/b.mp3'], '/audio/a.mp3'));
+  const b = created[1];
+  audio.setMusic(['/audio/a.mp3'], '/audio/a.mp3');
+  expect(b.paused).toBe(true);
+  expect(b.src).toBe('');
+  expect(b.load).toHaveBeenCalled(); // without it the element goes on downloading what it had
+  expect(created).toHaveLength(2);
+});
+
+test('the music chosen before the first click waits for it, and the same track is never created twice', async () => {
+  const audio = await import('./audio');
+  audio.setMusic(['/audio/a.mp3', '/audio/a.mp3'], '/audio/a.mp3');
+  expect(created).toHaveLength(0);
+  window.dispatchEvent(new Event('pointerdown'));
+  expect(created.map((element) => element.src)).toEqual(['/audio/a.mp3']);
 });

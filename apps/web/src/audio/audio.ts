@@ -20,8 +20,18 @@ const MUSIC_VOLUME = 0.35;
 const DUCKED = 0.35; // fraction of the music level left during a fight
 const PAUSED = 0.35; // and while the pause menu is open
 
+const DEFAULT_TRACK = '/audio/music.mp3'; // the medieval track, played until setMusic names others
+const FOCUS_MS = 1200; // how long a crossfade between two tracks takes
+
+interface Track {
+  element: HTMLAudioElement;
+  source: MediaElementAudioSourceNode;
+  gain: GainNode; // 1 for the track in focus, 0 for the others, which keep playing silently
+}
+
 let ctx: AudioContext | null = null;
-let track: HTMLAudioElement | null = null;
+const tracks = new Map<string, Track>();
+let wanted = { urls: [DEFAULT_TRACK], focus: DEFAULT_TRACK };
 let master: GainNode;
 let sfx: GainNode;
 let music: GainNode;
@@ -86,6 +96,12 @@ export function fadeMusic(to: number, ms: number): void {
   rampMusic(ms);
 }
 
+/** The music: one looping track per url, all running, `focus` the one heard. Remembered until it can be heard. */
+export function setMusic(urls: string[], focus: string): void {
+  wanted = { urls: [...new Set(urls)], focus };
+  startMusic();
+}
+
 async function load(file: string) {
   try {
     const response = await fetch(`/audio/${file}`);
@@ -114,14 +130,34 @@ function unlock() {
   for (const file of Object.values(FILES).flat()) void load(file);
 }
 
-/** Starts the music once it can be heard: after the first gesture, not muted, with some music volume. */
+/** Brings the tracks in line with `wanted` once music can be heard: after the first gesture, not muted, with some
+ *  music volume. A muted player never downloads a track. */
 function startMusic() {
-  if (track || !ctx || muted || volume.music === 0) return; // a muted player never downloads the 1.7 MB track
-  // The music streams through an <audio> element instead of being decoded whole into memory.
-  track = new Audio('/audio/music.mp3');
-  track.loop = true;
-  ctx.createMediaElementSource(track).connect(music);
-  track.play().catch((error) => console.warn('Music is unavailable:', error));
+  if (!ctx || muted || volume.music === 0) return;
+  for (const [url, track] of tracks) {
+    if (wanted.urls.includes(url)) continue;
+    track.element.pause();
+    track.element.removeAttribute('src');
+    track.element.load(); // with no source, this stops the download too
+    track.source.disconnect();
+    tracks.delete(url);
+  }
+  for (const url of wanted.urls) {
+    if (tracks.has(url)) continue;
+    // A track streams through an <audio> element instead of being decoded whole into memory.
+    const element = new Audio(url);
+    element.loop = true;
+    const source = ctx.createMediaElementSource(element);
+    const gain = ctx.createGain();
+    gain.gain.value = url === wanted.focus ? 1 : 0;
+    source.connect(gain);
+    gain.connect(music);
+    tracks.set(url, { element, source, gain });
+    element.play().catch((error) => console.warn(`Music ${url} is unavailable:`, error));
+  }
+  for (const [url, { gain }] of tracks) {
+    gain.gain.setTargetAtTime(url === wanted.focus ? 1 : 0, ctx.currentTime, FOCUS_MS / 3000);
+  }
 }
 
 if (typeof window !== 'undefined') {
