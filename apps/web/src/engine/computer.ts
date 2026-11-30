@@ -21,6 +21,8 @@ interface ComputerState extends ClockState {
   start(engine?: Engine): Promise<void>;
   /** Leaves it for a fresh local game. */
   stop(error?: 'engine'): void;
+  /** The player gives up: the computer wins. */
+  resign(): void;
   setOnScreen(onScreen: boolean): void;
 }
 
@@ -174,6 +176,16 @@ export const useComputer = create<ComputerState>((set, get) => {
         .getState()
         .sync([])
         .then(() => useGame.getState().newGame());
+    },
+
+    resign() {
+      const g = useGame.getState();
+      // While a move animates the store is about to publish a position, which would wipe the result.
+      if (!get().active || g.result || !g.seat || g.phase === 'animating') return;
+      clearTimeout(flagTimer);
+      reply = null; // an answer still on its way finds the game over and is dropped
+      set({ ...runClock(get(), null, performance.now()), thinking: false });
+      g.finish({ reason: 'resign', winner: g.seat === 'w' ? 'b' : 'w' });
     },
 
     setOnScreen(onScreen) {

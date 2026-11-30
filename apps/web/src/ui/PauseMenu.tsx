@@ -1,29 +1,30 @@
 'use client';
 
 import { useState } from 'react';
+import { useComputer } from '@/engine/computer';
 import { useOnline } from '@/net/online';
 import { useGame } from '@/state/store';
+import { FullscreenButton } from './Hud';
 import { useT } from './i18n';
+import { BUTTON } from './kit';
 import { Modal } from './Modal';
 
-const button = 'min-h-11 rounded-lg border border-stone-600 px-4 py-2 hover:bg-stone-800 disabled:opacity-50';
-
 /**
- * Local game: Resume, Restart, Settings, Main menu. Online the clocks keep running behind it, Restart
- * becomes Resign, and the main menu is offered only once the game is over, where it leaves the room.
+ * Two players and vs computer: Resume, Restart, Settings, Main menu; vs computer also Resign. Online the clocks
+ * keep running behind it, Restart becomes Resign, and the main menu is offered only once the game is over, where
+ * it leaves the room. On phones it also holds Full screen.
  */
 export function PauseMenu(props: { onResume: () => void; onSettings: () => void; onMenu: () => void }) {
   const t = useT();
   const hasMoves = useGame((s) => s.history.length > 0);
   const animating = useGame((s) => s.phase === 'animating');
   const newGame = useGame((s) => s.newGame);
-  const online = useGame((s) => s.mode === 'online');
+  const mode = useGame((s) => s.mode);
   const over = useGame((s) => s.result !== null);
-  const resign = useOnline((s) => s.resign);
   const leave = useOnline((s) => s.leave);
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<'restart' | 'resign' | null>(null);
+  const online = mode === 'online';
   const title = online ? t.menu : t.paused;
-  const question = online ? t.resignConfirm : t.restartConfirm;
 
   function restart() {
     newGame();
@@ -31,46 +32,59 @@ export function PauseMenu(props: { onResume: () => void; onSettings: () => void;
   }
 
   function giveUp() {
-    resign(); // the server tells both players, and the game-over dialog follows
+    if (online) useOnline.getState().resign(); // the server tells both players, and the game-over dialog follows
+    else useComputer.getState().resign();
     props.onResume();
   }
 
+  // Neither can be undone, so both ask first: a restart loses the game, a resignation ends it.
+  const confirm = confirming && (
+    <div role="group" aria-label={confirming === 'resign' ? t.resignConfirm : t.restartConfirm} className="flex items-center gap-2 rounded-md border border-line bg-ink/40 p-2">
+      <span className="flex-1 text-sm">{confirming === 'resign' ? t.resignConfirm : t.restartConfirm}</span>
+      <button
+        autoFocus
+        onClick={confirming === 'resign' ? giveUp : restart}
+        disabled={animating}
+        className={confirming === 'resign' ? BUTTON.danger : BUTTON.secondary}
+      >
+        {t.yes}
+      </button>
+      <button onClick={() => setConfirming(null)} className={BUTTON.secondary}>
+        {t.no}
+      </button>
+    </div>
+  );
+
   return (
     <Modal label={title} onCancel={props.onResume}>
-      <h2 className="mb-4 text-lg font-semibold">{title}</h2>
-      <div className="flex min-w-56 flex-col gap-2">
-        <button
-          autoFocus
-          onClick={props.onResume}
-          className="min-h-11 rounded-lg bg-amber-600 px-4 py-2 font-medium hover:bg-amber-500"
-        >
+      <h2 className="mb-5 font-display text-3xl font-semibold text-ivory">{title}</h2>
+      <div className="flex flex-col gap-2">
+        <button autoFocus onClick={props.onResume} className={BUTTON.gold}>
           {t.resume}
         </button>
-        {online && over ? null : confirming ? (
-          // Neither can be undone, so both ask first: a restart loses the game, a resignation ends it.
-          <div role="group" aria-label={question} className="flex items-center gap-2">
-            <span className="flex-1">{question}</span>
-            <button autoFocus onClick={online ? giveUp : restart} disabled={!online && animating} className={button}>
-              {t.yes}
-            </button>
-            <button onClick={() => setConfirming(false)} className={button}>
-              {t.no}
-            </button>
-          </div>
-        ) : online ? (
-          <button onClick={() => setConfirming(true)} className={button}>
-            {t.resign}
-          </button>
-        ) : (
-          <button onClick={hasMoves ? () => setConfirming(true) : restart} disabled={animating} className={button}>
-            {t.restart}
-          </button>
-        )}
-        <button onClick={props.onSettings} className={button}>
+        {confirm ||
+          (!(online && over) && (
+            <>
+              {!online && (
+                <button onClick={hasMoves ? () => setConfirming('restart') : restart} disabled={animating} className={BUTTON.secondary}>
+                  {t.restart}
+                </button>
+              )}
+              {mode !== 'local' && !over && (
+                <button onClick={() => setConfirming('resign')} disabled={animating} className={BUTTON.secondary}>
+                  {t.resign}
+                </button>
+              )}
+            </>
+          ))}
+        <button onClick={props.onSettings} className={BUTTON.secondary}>
           {t.settings}
         </button>
+        <div className="flex justify-center landscape:hidden">
+          <FullscreenButton showLabel />
+        </div>
         {(!online || over) && (
-          <button onClick={online ? leave : props.onMenu} className={button}>
+          <button onClick={online ? leave : props.onMenu} className={BUTTON.ghost}>
             {t.mainMenu}
           </button>
         )}

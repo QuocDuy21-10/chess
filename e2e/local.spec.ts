@@ -9,6 +9,7 @@ test('two players on one device play to checkmate, and Undo reopens the game', a
   });
   await page.goto('/');
   await expectWebGL(page);
+  await page.getByRole('button', { name: 'Two players' }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   for (const move of ['f3', 'e5', 'g4', 'Qh4']) await typeMove(page, move);
   const over = page.getByRole('dialog', { name: 'Game over' });

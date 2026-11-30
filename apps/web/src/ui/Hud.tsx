@@ -1,64 +1,131 @@
 'use client';
 
+import { AnimatePresence } from 'motion/react';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { play } from '@/audio/audio';
 import { useComputer } from '@/engine/computer';
 import { useOnline } from '@/net/online';
-import { TEAM } from '@/scene/theme';
+import { useSettings } from '@/state/settings';
 import { isLocked, undoPlies, useGame } from '@/state/store';
+import { PlayerCard } from './hud/PlayerCard';
 import { resultText, useT } from './i18n';
+import { Expand, Flag, Flip, List, Menu, Pause, Shrink, SoundOff, SoundOn, Undo } from './icons';
+import { BUTTON, FIELD, IconButton } from './kit';
 import { Modal } from './Modal';
-
-// 44 px in both directions, for fingers
-const button =
-  'min-h-11 min-w-11 rounded-lg border border-stone-600 px-3 py-2 hover:bg-stone-800 disabled:opacity-50';
+import { useFullscreen } from './useFullscreen';
 
 /**
- * Landscape: a column beside the board. Portrait: a bar under the board, with the move list and
- * the move input in a drawer.
+ * Grid items for Game.tsx's layout, each rendered once. Landscape: a side panel (icons, opponent, status,
+ * move input, move list, you, actions). Portrait: opponent strip, board, status, you, bottom bar; the move
+ * list and input live in a drawer.
  */
 export function Hud({ onPause }: { onPause: () => void }) {
   const t = useT();
-  const online = useGame((s) => s.mode === 'online');
+  const side = useSettings((s) => s.side);
+  const seat = useGame((s) => s.seat);
+  const near = seat ?? side; // the army nearest the camera, as CameraRig places it
+  const far = near === 'w' ? 'b' : 'w';
   const [drawer, setDrawer] = useState(false);
-  const pause = (
-    <button onClick={onPause} className={button}>
-      {online ? t.menu : t.pause /* an online game cannot be paused: the clocks keep running */}
-    </button>
-  );
+  const [resigning, setResigning] = useState(false);
 
   return (
-    <aside className="flex shrink-0 gap-2 bg-stone-900 text-stone-100 portrait:items-center portrait:px-3 portrait:pt-2 portrait:pb-[max(0.5rem,env(safe-area-inset-bottom))] landscape:min-h-0 landscape:w-60 landscape:flex-col landscape:gap-4 landscape:p-4 landscape:pr-[max(1rem,env(safe-area-inset-right))] landscape:lg:w-72">
-      <div className="flex items-center justify-between gap-2 portrait:hidden">
-        <h1 className="text-lg font-bold whitespace-nowrap lg:text-xl">{t.title}</h1>
-        {pause}
+    <>
+      <div className="flex items-center justify-between gap-1 px-2 pt-2 [grid-area:icons] portrait:hidden">
+        <PauseButton onPause={onPause} />
+        <div className="flex gap-1">
+          <SoundButton />
+          <FlipButton />
+          <FullscreenButton />
+        </div>
       </div>
+      <PlayerCard color={far} className="[grid-area:opp] portrait:pt-[max(0.5rem,env(safe-area-inset-top))]" />
       <Status />
-      <Clocks />
-      <div className="flex min-h-0 flex-1 flex-col gap-4 portrait:hidden">
+      <div className="px-3 py-2 [grid-area:input] portrait:hidden short:landscape:py-1">
         <MoveInput />
+      </div>
+      <div className="flex min-h-0 flex-col px-3 [grid-area:moves] portrait:hidden">
         <MoveList />
       </div>
-      <UndoButton />
-      <div className="contents landscape:hidden">
-        <button onClick={() => setDrawer(true)} className={button}>
-          {t.moves}
-        </button>
-        {pause}
+      <PlayerCard color={near} className="[grid-area:me]" />
+      <div className="flex gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [grid-area:actions] portrait:hidden short:landscape:py-2">
+        <UndoButton />
+        <ResignButton onResign={() => setResigning(true)} />
       </div>
+      <nav
+        aria-label={t.gameControls}
+        className="flex justify-around border-t border-gold/15 bg-surface px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] [grid-area:bar] landscape:hidden"
+      >
+        <IconButton showLabel label={t.moves} icon={<List />} onClick={() => setDrawer(true)} />
+        <UndoButton showLabel />
+        <FlipButton showLabel />
+        <SoundButton showLabel />
+        <PauseButton onPause={onPause} showLabel />
+      </nav>
 
-      {drawer && (
-        <Modal sheet label={t.moves} onCancel={() => setDrawer(false)}>
-          <div className="flex max-h-[70dvh] flex-col gap-4">
-            <MoveInput />
-            <MoveList />
-            <button onClick={() => setDrawer(false)} className={button}>
-              {t.close}
-            </button>
-          </div>
-        </Modal>
-      )}
-    </aside>
+      <AnimatePresence>
+        {drawer && (
+          <Modal key="moves" sheet label={t.moves} onCancel={() => setDrawer(false)}>
+            <div className="flex max-h-[70dvh] flex-col gap-4">
+              <MoveInput />
+              <MoveList />
+              <button onClick={() => setDrawer(false)} className={BUTTON.secondary}>
+                {t.close}
+              </button>
+            </div>
+          </Modal>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>{resigning && <ResignDialog key="resign" onClose={() => setResigning(false)} />}</AnimatePresence>
+    </>
+  );
+}
+
+function PauseButton({ onPause, showLabel }: { onPause: () => void; showLabel?: boolean }) {
+  const t = useT();
+  const online = useGame((s) => s.mode === 'online');
+  // an online game cannot be paused: the clocks keep running
+  return <IconButton showLabel={showLabel} label={online ? t.menu : t.pause} icon={online ? <Menu /> : <Pause />} onClick={onPause} />;
+}
+
+function SoundButton({ showLabel }: { showLabel?: boolean }) {
+  const t = useT();
+  const muted = useSettings((s) => s.muted);
+  const update = useSettings((s) => s.update);
+  return (
+    <IconButton
+      showLabel={showLabel}
+      label={t.sound}
+      pressed={!muted}
+      icon={muted ? <SoundOff /> : <SoundOn />}
+      onClick={() => update({ muted: !muted })}
+    />
+  );
+}
+
+/** Two-player games only: elsewhere the camera stays behind the player's own army. */
+function FlipButton({ showLabel }: { showLabel?: boolean }) {
+  const t = useT();
+  const local = useGame((s) => s.mode === 'local');
+  const animating = useGame((s) => s.phase === 'animating'); // a fight is using the camera
+  const side = useSettings((s) => s.side);
+  const update = useSettings((s) => s.update);
+  if (!local) return null;
+  return (
+    <IconButton showLabel={showLabel} label={t.flip} icon={<Flip />} disabled={animating} onClick={() => update({ side: side === 'w' ? 'b' : 'w' })} />
+  );
+}
+
+export function FullscreenButton({ showLabel }: { showLabel?: boolean }) {
+  const t = useT();
+  const { active, supported, toggle } = useFullscreen();
+  if (!supported) return null;
+  return (
+    <IconButton
+      showLabel={showLabel}
+      label={active ? t.exitFullscreen : t.fullscreen}
+      icon={active ? <Shrink /> : <Expand />}
+      onClick={toggle}
+    />
   );
 }
 
@@ -71,94 +138,93 @@ function Status() {
   const online = useGame((s) => s.mode === 'online');
   const connected = useOnline((s) => s.connected);
   const opponentOnline = useOnline((s) => s.opponentOnline);
-  const thinking = useComputer((s) => s.thinking);
   const mover = t.team[turn === 'w' ? 'b' : 'w']; // who made the latest move
   const outcome = result && resultText(t, result);
   // Online, while the game is live: say so when either player has lost the server.
   const trouble = !online || result ? null : !connected ? t.reconnecting : !opponentOnline ? t.opponentOffline : null;
 
   return (
-    <>
-      <p className="portrait:min-w-0 portrait:flex-1 landscape:text-lg">
+    <div className="bg-surface px-3 py-1.5 text-sm [grid-area:status] landscape:bg-transparent landscape:py-2 landscape:text-base short:landscape:py-1 short:landscape:text-sm">
+      <p className="flex flex-wrap items-center gap-2 text-ivory">
         {outcome ?? t.toMove(t.team[turn])}
-        {!result && inCheck && <span className="ml-2 font-semibold text-red-400">{t.check}</span>}
-        {!result && thinking && (
-          <span role="status" className="block text-sm text-stone-300">
-            {t.thinking}
-          </span>
-        )}
-        {trouble && (
-          <span role="status" className="block text-sm text-amber-300">
-            {trouble}
-          </span>
+        {!result && inCheck && (
+          <span className="rounded-sm border border-danger/50 px-1.5 py-0.5 text-xs font-semibold tracking-wide text-danger uppercase">{t.check}</span>
         )}
       </p>
+      {trouble && (
+        <p role="status" className="text-xs text-gold-light">
+          {trouble}
+        </p>
+      )}
       <p aria-live="polite" className="sr-only">
         {latest && t.played(mover, latest)} {outcome}
       </p>
-    </>
-  );
-}
-
-/** Both clocks, online or against the computer. A time is known when something happens; in between, this counts down. */
-function Clocks() {
-  const t = useT();
-  const seat = useGame((s) => s.seat);
-  const mode = useGame((s) => s.mode);
-  const online = useOnline((s) => s);
-  const computer = useComputer((s) => s);
-  const { clocks, clocksAt, running } = mode === 'computer' ? computer : online;
-  const [now, setNow] = useState(0);
-  useEffect(() => {
-    if (!running) return;
-    const timer = setInterval(() => setNow(performance.now()), 250);
-    return () => clearInterval(timer);
-  }, [running]);
-  if (mode === 'local' || (mode === 'computer' && !computer.minutes)) return null;
-
-  return (
-    <div className="flex flex-col gap-1 font-mono portrait:text-sm">
-      {(['w', 'b'] as const).map((color) => {
-        // `now` is older than `clocksAt` until the first tick after a change, hence the floor at zero
-        const elapsed = color === running ? Math.max(0, now - clocksAt) : 0;
-        const seconds = Math.ceil(Math.max(0, clocks[color] - elapsed) / 1000);
-        const who = color === seat ? t.you : mode === 'computer' ? t.computer : null;
-        const player = mode === 'online' ? online.players[color] : null; // online: the account in that seat
-        return (
-          <p
-            key={color}
-            data-running={color === running}
-            className="flex items-center gap-2 rounded px-2 data-[running=true]:bg-amber-600/40 landscape:py-1"
-          >
-            <span aria-hidden className="size-3 rounded-full" style={{ background: TEAM[color] }} />
-            <span className="flex-1 font-sans portrait:sr-only">
-              {player ? `${player.name} · ${player.rating}` : t.team[color]}
-              {who && ` (${who})`}
-            </span>
-            {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
-          </p>
-        );
-      })}
     </div>
   );
 }
 
-function UndoButton() {
+function UndoButton({ showLabel }: { showLabel?: boolean }) {
   const t = useT();
   const undo = useGame((s) => s.undo);
   const possible = useGame((s) => undoPlies(s) > 0);
   const online = useGame((s) => s.mode === 'online');
   if (online) return null; // a move made online cannot be taken back
+  if (showLabel) return <IconButton showLabel label={t.undo} icon={<Undo />} onClick={undo} disabled={!possible} />;
   return (
-    <button onClick={undo} disabled={!possible} className={button}>
+    <button onClick={undo} disabled={!possible} className={`${BUTTON.secondary} flex-1`}>
+      <Undo />
       {t.undo}
     </button>
   );
 }
 
+/** Against the computer and online, while the game is on. Asks first: a resignation ends the game. */
+function ResignButton({ onResign }: { onResign: () => void }) {
+  const t = useT();
+  const shown = useGame((s) => s.mode !== 'local' && s.result === null);
+  const animating = useGame((s) => s.phase === 'animating');
+  if (!shown) return null;
+  return (
+    <button onClick={onResign} disabled={animating} className={`${BUTTON.ghost} flex-1 hover:text-danger`}>
+      <Flag />
+      {t.resign}
+    </button>
+  );
+}
+
+function ResignDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const online = useGame((s) => s.mode === 'online');
+  const over = useGame((s) => s.result !== null);
+  // useComputer.resign() does nothing while a move animates, so Yes waits for the computer's move to land
+  const waiting = useGame((s) => s.mode === 'computer' && s.phase === 'animating');
+  // a mate or a flag can end the game while the question is still open
+  useEffect(() => {
+    if (over) onClose();
+  }, [over, onClose]);
+  function confirm() {
+    if (online) useOnline.getState().resign(); // the server tells both players, and the game-over dialog follows
+    else useComputer.getState().resign();
+    onClose();
+  }
+  return (
+    <Modal label={t.resignConfirm} onCancel={onClose}>
+      <h2 className="font-display text-2xl font-semibold text-ivory">{t.resignConfirm}</h2>
+      <div className="mt-6 flex gap-2">
+        <button onClick={confirm} disabled={waiting} className={`${BUTTON.danger} flex-1`}>
+          {t.yes}
+        </button>
+        <button autoFocus onClick={onClose} className={`${BUTTON.secondary} flex-1`}>
+          {t.no}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 function MoveInput() {
   const t = useT();
-  const id = useId(); // the column and the drawer can both be in the page
+  const id = useId(); // the panel and the drawer can both be in the page
   const locked = useGame((s) => s.phase !== 'idle' || isLocked(s)); // online: also when it is not this device's turn
   const submitText = useGame((s) => s.submitText);
   const [text, setText] = useState('');
@@ -178,7 +244,7 @@ function MoveInput() {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm text-stone-300">
+      <label htmlFor={id} className="text-xs text-muted short:landscape:sr-only">
         {t.typeMove}
       </label>
       <div className="flex gap-2">
@@ -191,17 +257,14 @@ function MoveInput() {
           aria-describedby={error ? `${id}-error` : undefined}
           aria-invalid={error ? true : undefined}
           placeholder="Nf3 / g1f3"
-          className="min-h-11 min-w-0 flex-1 rounded-lg bg-stone-800 px-3 py-2 read-only:opacity-50"
+          className={`${FIELD} flex-1`}
         />
-        <button
-          disabled={locked}
-          className="min-h-11 rounded-lg bg-amber-600 px-3 py-2 font-medium hover:bg-amber-500 disabled:opacity-50"
-        >
+        <button disabled={locked} className={`${BUTTON.primary} px-3`}>
           {t.move}
         </button>
       </div>
       {error && (
-        <p id={`${id}-error`} role="alert" className="text-sm text-red-400">
+        <p id={`${id}-error`} role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
@@ -220,21 +283,17 @@ function MoveList() {
   useEffect(() => void latest.current?.scrollIntoView({ block: 'nearest' }), [history.length]);
 
   return (
-    <ol aria-label={t.moves} className="min-h-0 flex-1 overflow-y-auto font-mono text-sm">
+    <ol aria-label={t.moves} className="min-h-0 flex-1 overflow-y-auto rounded-md border border-line/60 bg-ink/30 p-2 text-sm tabular-nums">
       {rows.map(([first, second], i) => (
-        <li
-          key={i}
-          ref={i === rows.length - 1 ? latest : undefined}
-          className="grid grid-cols-[2rem_1fr_1fr] gap-2 py-0.5"
-        >
-          <span className="text-stone-500">{i + 1}.</span>
+        <li key={i} ref={i === rows.length - 1 ? latest : undefined} className="grid grid-cols-[2rem_1fr_1fr] gap-2 py-0.5">
+          <span className="text-muted">{i + 1}.</span>
           {[first, second].map(
             (san, j) =>
               san && (
                 <span
                   key={j}
                   aria-current={i * 2 + j === history.length - 1 ? 'step' : undefined}
-                  className="rounded px-1 aria-[current=step]:bg-amber-600/40"
+                  className="rounded-sm px-1 text-ivory aria-[current=step]:bg-gold/20 aria-[current=step]:text-gold-light"
                 >
                   {san}
                 </span>

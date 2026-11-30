@@ -1,5 +1,5 @@
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, type ComponentRef } from 'react';
 import { Vector3 } from 'three';
 import { useSettings } from '@/state/settings';
@@ -9,7 +9,7 @@ import { CAMERA } from './theme';
 import { reducedMotion, tween } from './tween';
 
 /** The camera and its controls. Widens the field of view on narrow canvases so the whole board stays in frame. */
-export function CameraRig() {
+export function CameraRig({ orbit }: { orbit: boolean }) {
   const aspect = useThree((s) => s.size.width / s.size.height);
   const half = Math.tan((CAMERA.fov * Math.PI) / 360);
   const fov = (Math.atan(half * Math.max(1, CAMERA.fitAspect / aspect)) * 360) / Math.PI;
@@ -22,6 +22,7 @@ export function CameraRig() {
   const seat = useGame((s) => s.seat);
   const sign = (seat ?? side) === 'w' ? 1 : -1;
   const settled = useRef(false); // false until the first placement
+  const gliding = useRef(false); // a glide owns the camera; the orbit waits
 
   useEffect(() => {
     const [x, y, z] = CAMERA.position;
@@ -29,17 +30,22 @@ export function CameraRig() {
     const [tx, ty, tz] = CAMERA.target;
     const centre = new Vector3(tx, ty, tz * sign);
     // While gliding the controls are disabled, so their distance and angle limits do not clamp the path.
-    const glide = (position: Vector3, target: Vector3, ms: number) => {
+    const glide = async (position: Vector3, target: Vector3, ms: number) => {
       const fromPosition = camera.current.position.clone();
       const fromTarget = controls.current.target.clone();
       controls.current.enabled = false;
-      return tween(ms, (t) => {
-        if (!camera.current || !controls.current) return;
-        const eased = t * t * (3 - 2 * t);
-        camera.current.position.lerpVectors(fromPosition, position, eased);
-        controls.current.target.lerpVectors(fromTarget, target, eased);
-        camera.current.lookAt(controls.current.target);
-      });
+      gliding.current = true;
+      try {
+        await tween(ms, (t) => {
+          if (!camera.current || !controls.current) return;
+          const eased = t * t * (3 - 2 * t);
+          camera.current.position.lerpVectors(fromPosition, position, eased);
+          controls.current.target.lerpVectors(fromTarget, target, eased);
+          camera.current.lookAt(controls.current.target);
+        });
+      } finally {
+        gliding.current = false;
+      }
     };
     const unlock = () => {
       if (controls.current) controls.current.enabled = true;
@@ -56,7 +62,14 @@ export function CameraRig() {
         unlock();
       },
       async intro() {
-        if (reducedMotion()) return;
+        if (reducedMotion()) {
+          // no descent: stand at home at once (the lobby orbit may have left the camera elsewhere)
+          camera.current.position.copy(home);
+          controls.current.target.copy(centre);
+          camera.current.lookAt(centre);
+          unlock();
+          return;
+        }
         camera.current.position.copy(home).multiplyScalar(CAMERA.introScale);
         await glide(home, centre, CAMERA.introMs);
         unlock();
@@ -76,6 +89,27 @@ export function CameraRig() {
   useEffect(() => {
     void cameraRig.intro();
   }, [gameId]);
+
+  // Behind the lobby the camera circles the board; leaving it descends to the player's side as a new game does.
+  useSettings((s) => s.reduceMotion); // re-render when the setting changes, so the orbit stops at once
+  const orbiting = orbit && !reducedMotion();
+  useEffect(() => {
+    if (!orbiting) return;
+    return () => void cameraRig.intro();
+  }, [orbiting]);
+
+  useFrame((_, delta) => {
+    if (!orbiting || gliding.current || useGame.getState().cinematic) return;
+    controls.current.enabled = false; // or its angle limits would clamp the circle
+    const target = controls.current.target;
+    const p = camera.current.position;
+    const a = (delta * 2 * Math.PI) / CAMERA.orbitSecondsPerTurn;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    const [dx, dz] = [p.x - target.x, p.z - target.z];
+    p.x = target.x + dx * c - dz * s;
+    p.z = target.z + dx * s + dz * c;
+    camera.current.lookAt(target);
+  });
 
   return (
     <>

@@ -44,7 +44,7 @@ interface GameState {
   newGame(): void;
   /** Online: brings the board to the server's move list, given in coordinate form ("e2e4"). */
   sync(moves: string[]): Promise<void>;
-  /** Online: ends the game with a result only the server can know, a flag or a resignation. */
+  /** Ends the game with a result the board cannot see: online a flag or a resignation, against the computer a resignation or a flag. */
   finish(result: Result): void;
 }
 

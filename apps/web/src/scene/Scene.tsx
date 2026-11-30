@@ -24,7 +24,7 @@ function TweenTicker() {
 }
 
 /** Loaded with ssr: false, so `document` is always available here. */
-export default function Scene() {
+export default function Scene({ orbit }: { orbit: boolean }) {
   const pieces = useGame((s) => s.pieces);
   const select = useGame((s) => s.select);
   const side = useSettings((s) => s.side);
@@ -35,9 +35,11 @@ export default function Scene() {
 
   if (!webgl) {
     return (
-      <p role="alert" className="p-8 text-center text-stone-200">
-        {t.noWebGL}
-      </p>
+      <div className="grid h-full place-items-center p-6">
+        <p role="alert" className="max-w-sm rounded-lg border border-gold/20 bg-surface p-6 text-center text-muted shadow-card">
+          {t.noWebGL}
+        </p>
+      </div>
     );
   }
 
@@ -60,7 +62,7 @@ export default function Scene() {
         shadow-camera-bottom={-6}
       />
       <TweenTicker />
-      <CameraRig />
+      <CameraRig orbit={orbit} />
       <Courtyard />
       <Board />
       {pieces.map((piece) => (

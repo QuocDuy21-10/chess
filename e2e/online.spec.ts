@@ -19,13 +19,14 @@ test('two browsers play online through the real server, and the game reaches the
   await typeMove(bob, 'e5');
   await expect(page.getByRole('list', { name: 'Moves' }).first()).toContainText('e5');
 
-  await bob.getByRole('button', { name: 'Menu' }).click({ force: true });
-  await bob.getByRole('button', { name: 'Resign' }).click({ force: true });
+  await bob.getByRole('button', { name: 'Resign' }).click({ force: true }); // the side panel's Resign
   await bob.getByRole('button', { name: 'Yes' }).click({ force: true });
   await expect(page.getByRole('dialog', { name: 'Game over' })).toContainText('Resignation — Red wins');
 
   // force: on a CI runner the software-rendered scene starves animation frames, so the stability check never passes
   await page.getByRole('button', { name: 'Main menu' }).click({ force: true });
+  // the dialog fades out first and, still modal, would swallow a forced click on what is behind it
+  await expect(page.getByRole('dialog', { name: 'Game over' })).toBeHidden();
   await page.getByRole('button', { name: 'Play online' }).click({ force: true });
   await page.getByRole('button', { name: 'Profile' }).click({ force: true });
   await expect(page.getByText('Win · E2E Bob').first()).toBeVisible(); // the opponent in the match history

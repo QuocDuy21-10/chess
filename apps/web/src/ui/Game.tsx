@@ -1,5 +1,6 @@
 'use client';
 
+import { AnimatePresence, LazyMotion, MotionConfig } from 'motion/react';
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { setPaused } from '@/audio/audio';
@@ -9,6 +10,7 @@ import { useSettings } from '@/state/settings';
 import { Cinematic } from './Cinematic';
 import { GameOverModal } from './GameOverModal';
 import { Hud } from './Hud';
+import { CheckToast } from './hud/CheckToast';
 import { useT } from './i18n';
 import { MainMenu } from './MainMenu';
 import { PauseMenu } from './PauseMenu';
@@ -22,13 +24,16 @@ const Scene = dynamic(() => import('@/scene/Scene'), {
 });
 
 function Loading() {
-  return <p className="p-8 text-center text-stone-400">{useT().loading}</p>;
+  return <p className="grid h-full place-items-center text-muted motion-safe:animate-pulse">{useT().loading}</p>;
 }
+
+const loadMotion = () => import('./motionFeatures').then((mod) => mod.default);
 
 export function Game() {
   // The scene stays mounted behind every screen, so switching screens never rebuilds it or loses a game.
   const [screen, setScreen] = useState<'menu' | 'playing' | 'paused'>('menu');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const menu = screen === 'menu';
 
   // After mount, not at store creation, so the server and first client render agree.
   useEffect(() => void useSettings.persist.rehydrate(), []);
@@ -37,6 +42,10 @@ export function Game() {
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+
+  const reduceMotion = useSettings((s) => s.reduceMotion);
+  // The CSS rule in globals.css that stills transitions reads this attribute.
+  useEffect(() => void document.documentElement.toggleAttribute('data-reduce-motion', reduceMotion), [reduceMotion]);
 
   useEffect(() => setPaused(screen === 'paused'), [screen]);
 
@@ -82,26 +91,46 @@ export function Game() {
   }, [screen]);
 
   return (
-    <main className="relative h-dvh bg-stone-950">
-      <div inert={screen === 'menu'} className="flex h-full flex-col landscape:flex-row">
-        <div className="relative min-h-0 min-w-0 flex-1">
-          <Scene />
-          <Cinematic />
-        </div>
-        <Hud onPause={() => setScreen('paused')} />
-      </div>
-      {screen === 'menu' && <MainMenu onPlay={() => setScreen('playing')} onSettings={() => setSettingsOpen(true)} />}
-      {screen === 'paused' && (
-        <PauseMenu
-          onResume={() => setScreen('playing')}
-          onSettings={() => setSettingsOpen(true)}
-          onMenu={() => setScreen('menu')}
-        />
-      )}
-      {/* Rendered after the pause menu so its dialog opens on top of it. */}
-      {settingsOpen && <Settings onClose={() => setSettingsOpen(false)} />}
-      <PromotionChooser />
-      <GameOverModal />
-    </main>
+    <LazyMotion features={loadMotion} strict>
+      <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>
+        <main className="relative h-dvh overflow-hidden bg-navy text-ivory">
+          {/* Behind the lobby the scene takes the whole window and the HUD is not drawn. */}
+          <div
+            inert={menu}
+            className={
+              menu
+                ? 'h-full'
+                : "grid h-full grid-rows-[auto_minmax(0,1fr)_auto_auto_auto] [grid-template-areas:'opp'_'board'_'status'_'me'_'bar'] landscape:grid-cols-[minmax(0,1fr)_18rem] landscape:grid-rows-[auto_auto_auto_auto_minmax(0,1fr)_auto_auto] landscape:[grid-template-areas:'board_icons'_'board_opp'_'board_status'_'board_input'_'board_moves'_'board_me'_'board_actions'] xl:landscape:grid-cols-[minmax(0,1fr)_20rem] short:landscape:grid-cols-[minmax(0,1fr)_15rem]"
+            }
+          >
+            {/* the side panel's surface, behind its grid items */}
+            {!menu && <div aria-hidden className="hidden border-l border-gold/15 bg-surface landscape:block landscape:[grid-area:1/2/-1/3]" />}
+            <div className="relative h-full min-h-0 min-w-0 [grid-area:board]">
+              <Scene orbit={menu} />
+              <Cinematic />
+              <CheckToast />
+            </div>
+            {!menu && <Hud onPause={() => setScreen('paused')} />}
+          </div>
+          <AnimatePresence>
+            {screen === 'menu' && <MainMenu key="menu" onPlay={() => setScreen('playing')} onSettings={() => setSettingsOpen(true)} />}
+          </AnimatePresence>
+          <AnimatePresence>
+            {screen === 'paused' && (
+              <PauseMenu
+                key="pause"
+                onResume={() => setScreen('playing')}
+                onSettings={() => setSettingsOpen(true)}
+                onMenu={() => setScreen('menu')}
+              />
+            )}
+          </AnimatePresence>
+          {/* Rendered after the pause menu so its dialog opens on top of it. */}
+          <AnimatePresence>{settingsOpen && <Settings key="settings" onClose={() => setSettingsOpen(false)} />}</AnimatePresence>
+          <PromotionChooser />
+          <GameOverModal />
+        </main>
+      </MotionConfig>
+    </LazyMotion>
   );
 }

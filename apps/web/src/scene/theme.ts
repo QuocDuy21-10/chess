@@ -1,7 +1,7 @@
 export const PALETTE = {
-  lightTile: '#D9C7A3', // sandstone
-  darkTile: '#3B4252', // slate
-  base: '#5B4636', // walnut
+  lightTile: '#E8DCC4', // ivory
+  darkTile: '#6B4A2F', // walnut
+  base: '#3A2617', // dark walnut frame
   red: '#B91C1C',
   blue: '#1D4ED8',
   steel: '#CBD5E1',
@@ -9,11 +9,11 @@ export const PALETTE = {
   wood: '#7C4A1E',
   cloth: '#F1F5F9',
   skin: '#E8B796',
-  selected: '#FDE68A',
-  lastMove: '#A3B18A',
-  check: '#DC2626',
-  marker: '#16A34A',
-  background: '#3D3142', // dusk; the fog fades the earth beyond the wall into it
+  selected: '#D9B86A', // gold
+  lastMove: '#4E8F72', // soft emerald
+  check: '#D2483F',
+  marker: '#2FA37B', // emerald
+  background: '#1A2233', // navy dusk; the fog fades the earth beyond the wall into it
   stone: '#8C8279',
   stoneDark: '#5C554E',
   earth: '#3B3026',
@@ -21,7 +21,7 @@ export const PALETTE = {
   iron: '#3F3F46',
   flame: '#FFA040',
   sun: '#FFD9B0',
-  skyFill: '#A8B8D8',
+  skyFill: '#7F93B8',
 } as const;
 
 export const TEAM = { w: PALETTE.red, b: PALETTE.blue } as const;
@@ -57,6 +57,7 @@ export const CAMERA = {
   introMs: 1200,
   introScale: 1.6, // the opening descent starts this many times farther out than home
   checkmateMs: 1200,
+  orbitSecondsPerTurn: 90, // the slow circle behind the lobby
 };
 
 export const COURTYARD = {
