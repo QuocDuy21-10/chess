@@ -27,7 +27,7 @@ export function CheckToast() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.25, ease: EASE }}
-            className="rounded-full border border-danger/50 bg-ink/85 px-5 py-1.5 font-display text-xl font-semibold tracking-wide text-danger shadow-raised backdrop-blur"
+            className="rounded-full border border-danger/50 bg-ink/95 px-5 py-1.5 font-display text-xl font-semibold tracking-wide text-danger shadow-raised"
           >
             {t.check}!
           </m.p>

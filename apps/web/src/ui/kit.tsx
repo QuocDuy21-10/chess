@@ -16,7 +16,7 @@ export const BUTTON = {
 } as const;
 
 /** A raised glass card over the scene. */
-export const CARD = 'rounded-lg border border-gold/15 bg-surface/90 shadow-card backdrop-blur-md';
+export const CARD = 'rounded-lg border border-gold/15 bg-surface/95 shadow-card';
 
 /** Text inputs. */
 export const FIELD =

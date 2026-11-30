@@ -1,7 +1,7 @@
 'use client';
 
-import { useGLTF } from '@react-three/drei';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { PerformanceMonitor, useGLTF } from '@react-three/drei';
+import { Canvas, useFrame, type Dpr } from '@react-three/fiber';
 import { useState } from 'react';
 import { useSettings } from '@/state/settings';
 import { useGame } from '@/state/store';
@@ -31,6 +31,8 @@ export default function Scene({ orbit }: { orbit: boolean }) {
   const seat = useGame((s) => s.seat);
   const lightZ = (seat ?? side) === 'w' ? 6 : -6; // the key light stays on the camera's side
   const [{ webgl, software }] = useState(probeWebGL);
+  // The GPU's cost grows with the pixel count: 1.5 looks as sharp as 2 on a retina screen; a slow GPU drops to 1.
+  const [dpr, setDpr] = useState<Dpr>([1, 1.5]);
   const t = useT();
 
   if (!webgl) {
@@ -45,7 +47,8 @@ export default function Scene({ orbit }: { orbit: boolean }) {
 
   return (
     // On a CPU renderer every pixel is costly: draw at a lower resolution and without shadows, to stay playable.
-    <Canvas shadows={!software} dpr={software ? 0.5 : [1, 2]} onPointerMissed={() => select(null)}>
+    <Canvas shadows={!software} dpr={software ? 0.5 : dpr} onPointerMissed={() => select(null)}>
+      <PerformanceMonitor onDecline={() => setDpr(1)} />
       <color attach="background" args={[PALETTE.background]} />
       <fog attach="fog" args={[PALETTE.background, 18, 45]} />
       <hemisphereLight args={[PALETTE.skyFill, PALETTE.earth, 0.8]} />

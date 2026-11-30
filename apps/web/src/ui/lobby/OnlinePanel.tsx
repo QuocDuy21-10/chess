@@ -178,7 +178,7 @@ export function AccountChip({ onOpen }: { onOpen: () => void }) {
   return (
     <button
       onClick={onOpen}
-      className="flex min-h-11 items-center gap-2 rounded-full border border-gold/20 bg-surface/80 py-1 pr-3 pl-1 text-sm backdrop-blur-md transition-colors hover:border-gold/50"
+      className="flex min-h-11 items-center gap-2 rounded-full border border-gold/20 bg-surface/95 py-1 pr-3 pl-1 text-sm transition-colors hover:border-gold/50"
     >
       {user.avatar ? (
         // eslint-disable-next-line @next/next/no-img-element -- any provider's host; next/image would need each one listed
