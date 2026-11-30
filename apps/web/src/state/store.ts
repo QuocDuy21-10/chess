@@ -1,3 +1,4 @@
+import { DEFAULT_CIV, type CivId } from '@chess/shared/civs';
 import { gameResult, type Result } from '@chess/shared/result';
 import { Chess, type Color, type Move, type Square } from 'chess.js';
 import { create } from 'zustand';
@@ -10,6 +11,7 @@ import { actors } from '@/scene/actors';
 import { cameraRig } from '@/scene/cameraHandle';
 import { runSteps } from '@/scene/sequencer';
 import { CAMERA } from '@/scene/theme';
+import { useSettings } from './settings';
 
 type Phase = 'idle' | 'animating' | 'promoting' | 'gameOver';
 
@@ -33,6 +35,7 @@ interface GameState {
   seat: Color | null; // online: the army played on this device. null: both armies are played here
   send: ((move: string) => void) | null; // online: hands a move made here to the server; null while it is out of reach
   mode: Mode; // set together with `seat` by whoever drives the other army
+  armies: Record<Color, CivId>; // each army's civilization, set when a game starts and kept for the whole game
   select(square: Square | null): void;
   /** `remote` marks a move that came from the server, which is not sent back to it. */
   submitMove(from: Square, to: Square, promotion?: PromotionPiece, remote?: boolean): Promise<void>;
@@ -99,6 +102,7 @@ export const useGame = create<GameState>((set, get) => ({
   seat: null,
   send: null,
   mode: 'local',
+  armies: { w: DEFAULT_CIV, b: DEFAULT_CIV },
 
   select(square) {
     if (get().phase !== 'idle' || isLocked(get())) return;
@@ -216,6 +220,19 @@ export const useGame = create<GameState>((set, get) => ({
     set({ phase: 'gameOver', result, selected: null, targets: [], pendingPromotion: null });
   },
 }));
+
+/** The armies when `near` stands nearest the player, on `side`, and `far` across the board. */
+export const nearAndFar = (side: Color, near: CivId, far: CivId): Record<Color, CivId> =>
+  side === 'w' ? { w: near, b: far } : { w: far, b: near };
+
+// In the lobby, before a local game has moved, the board previews the civilizations picked there.
+// A game in progress, against the computer or online, keeps the armies it started with.
+useSettings.subscribe((s) => {
+  const { mode, history, result, armies } = useGame.getState();
+  if (mode !== 'local' || history.length > 0 || result) return;
+  const next = nearAndFar(s.side, s.civ, s.otherCiv);
+  if (next.w !== armies.w || next.b !== armies.b) useGame.setState({ armies: next });
+});
 
 const { getState: get, setState: set } = useGame;
 

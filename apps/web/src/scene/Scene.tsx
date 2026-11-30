@@ -2,7 +2,8 @@
 
 import { PerformanceMonitor, useGLTF } from '@react-three/drei';
 import { Canvas, useFrame, type Dpr } from '@react-three/fiber';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { civ, DEFAULT_CIV } from '@/civs';
 import { useSettings } from '@/state/settings';
 import { useGame } from '@/state/store';
 import { useT } from '@/ui/i18n';
@@ -10,13 +11,22 @@ import { Board } from './Board';
 import { CameraRig } from './CameraRig';
 import { Courtyard } from './Courtyard';
 import { PieceActor } from './Piece';
-import { MODELS } from './pieces/models';
 import { probeWebGL } from './renderer';
 import { PALETTE } from './theme';
 import { tickTweens } from './tween';
 
-// Fetched as soon as the scene's code loads, so the pieces swap during the opening camera descent.
-for (const entry of Object.values(MODELS)) useGLTF.preload(entry.url, false, true);
+// The default set is fetched as soon as the scene's code loads, so the pieces swap during the opening camera descent.
+for (const { url } of Object.values(civ(DEFAULT_CIV).models)) useGLTF.preload(url, false, true);
+
+/** Fetches the models of both armies' civilizations as soon as they are chosen, before the pieces ask for them. */
+function PreloadArmies() {
+  const w = useGame((s) => s.armies.w);
+  const b = useGame((s) => s.armies.b);
+  useEffect(() => {
+    for (const id of new Set([w, b])) for (const { url } of Object.values(civ(id).models)) useGLTF.preload(url, false, true);
+  }, [w, b]);
+  return null;
+}
 
 function TweenTicker() {
   useFrame((_, delta) => tickTweens(delta * 1000));
@@ -65,6 +75,7 @@ export default function Scene({ orbit }: { orbit: boolean }) {
         shadow-camera-bottom={-6}
       />
       <TweenTicker />
+      <PreloadArmies />
       <CameraRig orbit={orbit} />
       <Courtyard />
       <Board />

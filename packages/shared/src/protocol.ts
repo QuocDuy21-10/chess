@@ -1,4 +1,5 @@
 import type { Color } from 'chess.js';
+import type { CivId } from './civs.ts';
 import type { Result } from './result.ts';
 
 // Everything the browser and the game server say to each other. Both ends import this file.
@@ -9,6 +10,7 @@ export const TIME_CONTROLS = [5, 10, 30]; // minutes for each side
 export interface Player {
   name: string;
   rating: number;
+  civ: CivId; // the civilization this seat plays, chosen when the seat was taken
 }
 
 /** What one player is told about their room. Sent in full after every change. */
@@ -30,8 +32,9 @@ export type MoveAck = { ok: true } | { error: MoveError };
 
 // Who sends an event is the account behind the connection's sid cookie, checked when it connects.
 export interface ClientEvents {
-  create(payload: { color: Color; minutes: number }, ack: (reply: CreateAck) => void): void;
-  join(payload: { roomId: string }, ack: (reply: JoinAck) => void): void;
+  // civ: the sender's civilization; an older client sends none, which means the default one
+  create(payload: { color: Color; minutes: number; civ?: CivId }, ack: (reply: CreateAck) => void): void;
+  join(payload: { roomId: string; civ?: CivId }, ack: (reply: JoinAck) => void): void;
   move(move: string, ack: (reply: MoveAck) => void): void;
   resign(ack: (reply: MoveAck) => void): void;
 }

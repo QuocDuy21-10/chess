@@ -2,16 +2,19 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { NodeIO, type Primitive, type Texture } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { CIV_IDS, DEFAULT_CIV, type CivId } from '@chess/shared/civs';
 import type { PieceSymbol } from 'chess.js';
 import { MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { expect, test } from 'vitest';
-import { MODELS } from './models';
+import { CIVS, civ, pickOpponent, type PieceModel } from './index';
 
-// scripts/caddy-headers.ts caches /models/* as immutable for a year, so a changed model gets a new name: <piece>-<n>.glb.
-const PUBLIC = fileURLToPath(new URL('../../../public', import.meta.url));
+// scripts/caddy-headers.ts caches /models/* as immutable for a year, so a changed model gets a new name:
+// <piece>-<n>.glb for the medieval set, <civ>/<piece>-<n>.glb for the others.
+const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url));
 const NAMES: Record<PieceSymbol, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 const KB = 1024;
+const folder = (id: CivId) => (id === DEFAULT_CIV ? '/models/' : `/models/${id}/`);
 
 /** The JSON chunk of a binary glTF file: the scene description, without the binary buffers. */
 function glbJson(file: Buffer): { animations?: { name?: string }[] } {
@@ -33,39 +36,54 @@ function glb(json: object): Buffer {
   return Buffer.concat([header, chunk]);
 }
 
-const listed = Object.entries(MODELS) as [PieceSymbol, NonNullable<(typeof MODELS)[PieceSymbol]>][];
+const listed = CIV_IDS.flatMap((id) =>
+  (Object.entries(CIVS[id].models) as [PieceSymbol, PieceModel][]).map(([type, model]) => ({ id, type, ...model })),
+);
 const dir = `${PUBLIC}/models`;
-const onDisk = existsSync(dir) ? readdirSync(dir).filter((file) => file.endsWith('.glb')) : [];
+const onDisk = existsSync(dir)
+  ? (readdirSync(dir, { recursive: true }) as string[]).filter((file) => file.endsWith('.glb'))
+  : [];
 
 test('glbJson reads the JSON chunk of a binary glTF file', () => {
   expect(glbJson(glb({ animations: [{ name: 'Walk' }] })).animations?.[0].name).toBe('Walk');
   expect(() => glbJson(Buffer.from('not a model, just text'))).toThrow('not a binary glTF file');
 });
 
-test('every listed model is on disk under its versioned name, and every model on disk is listed', () => {
-  for (const [type, { url }] of listed) {
-    expect(url).toMatch(new RegExp(`^/models/${NAMES[type]}-\\d+\\.glb$`));
-    expect(existsSync(PUBLIC + url), url).toBe(true);
+test('every civilization has a name, six models, six heights and its music', () => {
+  for (const id of CIV_IDS) {
+    const { name, models, height, music } = CIVS[id];
+    expect(name.en && name.vi, id).toBeTruthy();
+    expect(Object.keys(models).sort(), id).toEqual(['b', 'k', 'n', 'p', 'q', 'r']);
+    for (const type of Object.keys(NAMES) as PieceSymbol[]) expect(height[type], `${id} ${type}`).toBeGreaterThan(0);
+    expect(existsSync(PUBLIC + music), music).toBe(true);
   }
-  expect([...onDisk].sort()).toEqual(listed.map(([, { url }]) => url.slice('/models/'.length)).sort());
 });
 
-test('models stay small: 600 KB each, 3.5 MB in all', () => {
-  const sizes = onDisk.map((file) => statSync(`${dir}/${file}`).size);
-  sizes.forEach((size, i) => expect(size, onDisk[i]).toBeLessThanOrEqual(600 * KB));
-  expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThanOrEqual(3.5 * KB * KB);
+test('every listed model is on disk under its versioned name, and every model on disk is listed', () => {
+  for (const { id, type, url } of listed) {
+    expect(url).toMatch(new RegExp(`^${folder(id)}${NAMES[type]}-\\d+\\.glb$`));
+    expect(existsSync(PUBLIC + url), url).toBe(true);
+  }
+  expect([...onDisk].sort()).toEqual(listed.map(({ url }) => url.slice('/models/'.length)).sort());
+});
+
+test('models stay small: 600 KB each, 3.5 MB per civilization (a game loads two)', () => {
+  for (const id of CIV_IDS) {
+    const sizes = listed.filter((model) => model.id === id).map(({ url }) => statSync(PUBLIC + url).size);
+    sizes.forEach((size) => expect(size, id).toBeLessThanOrEqual(600 * KB));
+    expect(sizes.reduce((sum, size) => sum + size, 0), id).toBeLessThanOrEqual(3.5 * KB * KB);
+  }
 });
 
 test('every listed clip is an animation in its file', () => {
-  for (const [, { url, clips }] of listed) {
-    if (!clips) continue;
+  for (const { url, clips } of listed) {
     const names = (glbJson(readFileSync(PUBLIC + url)).animations ?? []).map((animation) => animation.name);
     for (const name of Object.values(clips)) expect(names, `${url} has no clip named ${name}`).toContain(name);
   }
 });
 
 test('every model is a character: its clips include the hit', () => {
-  for (const [, { url, clips }] of listed) expect(clips?.hit, url).toBe('hit');
+  for (const { url, clips } of listed) expect(clips.hit, url).toBe('hit');
 });
 
 /** The share of a primitive's triangles painted magenta, which GlbPiece.tsx replaces with the team's colour. */
@@ -95,11 +113,25 @@ test('every model wears its team colour: one whole garment of it', async () => {
   await MeshoptDecoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
   const without: string[] = [];
-  for (const [, { url }] of listed) {
+  for (const { url } of listed) {
     const pixels = new Map<Texture, { data: Buffer; width: number; height: number }>();
     const primitives = (await io.read(PUBLIC + url)).getRoot().listMeshes().flatMap((mesh) => mesh.listPrimitives());
     const shares = await Promise.all(primitives.map((primitive) => teamShare(primitive, pixels)));
     if (Math.max(...shares) < 0.9) without.push(url);
   }
   expect(without, 'both teams would see the same colours on these').toEqual([]);
+});
+
+test('an unknown civilization falls back to the default one', () => {
+  expect(civ('atlantis')).toBe(CIVS[DEFAULT_CIV]);
+  expect(civ('constructor')).toBe(CIVS[DEFAULT_CIV]);
+  expect(civ(DEFAULT_CIV)).toBe(CIVS[DEFAULT_CIV]);
+});
+
+test("the computer's civilization differs from the player's whenever another exists", () => {
+  const ids = ['medieval', 'egypt', 'china'] as const;
+  for (const roll of [0, 0.4, 0.99]) expect(pickOpponent('egypt', ids, () => roll)).not.toBe('egypt');
+  expect(pickOpponent('egypt', ids, () => 0)).toBe('medieval');
+  expect(pickOpponent('egypt', ids, () => 0.99)).toBe('china');
+  expect(pickOpponent('medieval', ['medieval'] as const)).toBe('medieval');
 });

@@ -6,11 +6,12 @@ import { useComputer } from '@/engine/computer';
 import { prefetchEngine } from '@/engine/prefetch';
 import { useAccount } from '@/net/account';
 import { useOnline } from '@/net/online';
-import { prefersReducedMotion } from '@/state/settings';
-import { useGame } from '@/state/store';
+import { prefersReducedMotion, useSettings } from '@/state/settings';
+import { nearAndFar, useGame } from '@/state/store';
 import { useT } from './i18n';
 import { ChevronRight, Cpu, Crown, Gear, Globe, Users } from './icons';
 import { BUTTON, CARD, IconButton } from './kit';
+import { CivPicker } from './lobby/CivPicker';
 import { ComputerPanel } from './lobby/ComputerPanel';
 import { AccountChip, OnlinePanel } from './lobby/OnlinePanel';
 import { Showcase } from './lobby/Showcase';
@@ -35,13 +36,14 @@ export function MainMenu({ onPlay, onSettings }: { onPlay: () => void; onSetting
   const newGame = useGame((s) => s.newGame);
   const status = useOnline((s) => s.status);
   const failed = useOnline((s) => s.error !== null);
+  const invite = useOnline((s) => s.invite);
   const [panel, setPanel] = useState<Panel>('cards');
   // Each time the menu opens: the rating may have moved since.
   useEffect(() => void useAccount.getState().load(), []);
 
   const profile = panel === 'profile' && status === 'off';
-  // The online panel also shows while a room is being set up, and to say why the last one ended.
-  const online = !profile && (panel === 'online' || status !== 'off' || failed);
+  // The online panel also shows while a room is being set up, to say why the last one ended, and for an invite.
+  const online = !profile && (panel === 'online' || status !== 'off' || failed || invite !== null);
   // The computer panel also shows to say why the last game against the computer ended.
   const computer = !online && !profile && (panel === 'computer' || computerFailed);
   const active: Panel = profile ? 'profile' : online ? 'online' : computer ? 'computer' : panel === 'two' ? 'two' : 'cards';
@@ -54,6 +56,9 @@ export function MainMenu({ onPlay, onSettings }: { onPlay: () => void; onSetting
 
   /** A two-player game. Leaving the computer resets the board by itself. */
   function twoPlayers() {
+    const { side, civ, otherCiv } = useSettings.getState();
+    // While a move animates newGame() does nothing: that game goes on, and keeps its armies.
+    if (computerOn || useGame.getState().phase !== 'animating') useGame.setState({ armies: nearAndFar(side, civ, otherCiv) });
     if (computerOn) stopComputer();
     else newGame();
     onPlay();
@@ -68,7 +73,7 @@ export function MainMenu({ onPlay, onSettings }: { onPlay: () => void; onSetting
 
   function back() {
     setPanel('cards');
-    useOnline.setState({ error: null });
+    useOnline.setState({ error: null, invite: null });
     useComputer.setState({ error: null });
   }
 
@@ -200,6 +205,8 @@ export function MainMenu({ onPlay, onSettings }: { onPlay: () => void; onSetting
                   ) : (
                     <>
                       <SidePicker />
+                      <CivPicker setting="civ" />
+                      <CivPicker setting="otherCiv" />
                       <button autoFocus onClick={twoPlayers} className={BUTTON.primary}>
                         {t.start}
                       </button>

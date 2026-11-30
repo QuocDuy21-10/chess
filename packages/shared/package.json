@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./account": "./src/account.ts",
+    "./civs": "./src/civs.ts",
     "./protocol": "./src/protocol.ts",
     "./result": "./src/result.ts",
     "./testing": "./src/testing/games.ts"

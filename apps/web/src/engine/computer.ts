@@ -1,7 +1,8 @@
 import { Chess, type Color } from 'chess.js';
 import { create } from 'zustand';
+import { CIV_IDS, pickOpponent } from '@/civs';
 import { useSettings } from '@/state/settings';
-import { moveList, useGame } from '@/state/store';
+import { moveList, nearAndFar, useGame } from '@/state/store';
 import { flagged, newClocks, runClock, timeLeft, type ClockState } from './clock';
 import { MIN_THINK_MS, searchFor, type Level } from './levels';
 import { createEngine, type Engine } from './uci';
@@ -148,11 +149,11 @@ export const useComputer = create<ComputerState>((set, get) => {
 
     async start(next = createEngine()) {
       halt();
-      const { computerLevel: level, computerMinutes: minutes, side } = useSettings.getState();
+      const { computerLevel: level, computerMinutes: minutes, side, civ: mine } = useSettings.getState();
       engine = next;
       set({ active: true, level, minutes, error: null });
       // Nothing to send: the store's phase stops the player's clock. A function keeps `isLocked` open.
-      useGame.setState({ mode: 'computer', seat: side, send: () => {} });
+      useGame.setState({ mode: 'computer', seat: side, send: () => {}, armies: nearAndFar(side, mine, pickOpponent(mine, CIV_IDS)) });
       useGame.getState().newGame(); // a new gameId: update() starts fresh clocks
       try {
         await next.start();

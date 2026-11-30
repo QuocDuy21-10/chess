@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { DEFAULT_CIV, type CivId } from '@chess/shared/civs';
 import type { MoveError, Player, RoomState } from '@chess/shared/protocol';
 import { gameResult, type Result } from '@chess/shared/result';
 import { Chess, type Color } from 'chess.js';
@@ -7,10 +8,13 @@ const MAX_ROOMS = 1000;
 const MAX_ROOMS_PER_PLAYER = 5; // unfinished rooms one account may hold, so nobody can take every room
 const IDLE_MS = 10 * 60_000; // how long a room lives with nobody connected to it
 
-/** A signed-in player in a seat. `id` is their user id. */
-export interface SeatPlayer extends Player {
+/** A signed-in player. `id` is their user id. */
+export interface SeatPlayer extends Omit<Player, 'civ'> {
   id: string;
 }
+
+/** A player in a seat, with the civilization they took it with. */
+type Seat = SeatPlayer & { civ: CivId };
 
 /** A finished game, as it is saved. Times are milliseconds since the epoch. */
 export interface GameRecord {
@@ -27,7 +31,7 @@ export interface GameRecord {
 interface Room {
   chess: Chess; // the position the server trusts
   moves: string[]; // coordinate form, as chess.js spells them
-  seats: Record<Color, SeatPlayer | null>;
+  seats: Record<Color, Seat | null>;
   online: Record<Color, boolean>;
   left: Record<Color, number>; // milliseconds on each clock, as of `since`
   since: number | null; // when the running clock started; null while no clock runs
@@ -39,8 +43,10 @@ interface Room {
 
 const COLORS: Color[] = ['w', 'b'];
 /** What both players are told about a seat: never the user id. */
-const shown = (seat: SeatPlayer | null): Player | null => seat && { name: seat.name, rating: seat.rating };
+const shown = (seat: Seat | null): Player | null => seat && { name: seat.name, rating: seat.rating, civ: seat.civ };
 const other = (color: Color): Color => (color === 'w' ? 'b' : 'w');
+/** The account in a seat, as a game record holds it: the civilization is not saved. */
+const account = ({ id, name, rating }: Seat): SeatPlayer => ({ id, name, rating });
 
 /** The result when `flagged` runs out of time: a win for the other side, unless that side cannot mate. */
 export function timeoutResult(chess: Chess, flagged: Color): Result {
@@ -79,7 +85,7 @@ export function createRooms(now: () => number = Date.now) {
 
   return {
     /** Makes a room with `player` in the `color` seat, unless the server or this player holds too many already. */
-    create(player: SeatPlayer, color: Color, minutes: number): { roomId: string } | { error: 'busy' | 'too-many-rooms' } {
+    create(player: SeatPlayer, color: Color, minutes: number, civ: CivId = DEFAULT_CIV): { roomId: string } | { error: 'busy' | 'too-many-rooms' } {
       if (rooms.size >= MAX_ROOMS) return { error: 'busy' };
       let open = 0;
       for (const room of rooms.values()) {
@@ -88,7 +94,7 @@ export function createRooms(now: () => number = Date.now) {
       if (open >= MAX_ROOMS_PER_PLAYER) return { error: 'too-many-rooms' };
       const id = randomBytes(6).toString('base64url'); // 8 URL-safe characters
       const seats: Room['seats'] = { w: null, b: null };
-      seats[color] = player;
+      seats[color] = { ...player, civ };
       const ms = minutes * 60_000;
       rooms.set(id, {
         chess: new Chess(),
@@ -109,14 +115,14 @@ export function createRooms(now: () => number = Date.now) {
      * Seats a player: in their own seat if they hold one, otherwise in the free one, so one account never holds
      * both. Marks them connected.
      */
-    join(roomId: string, player: SeatPlayer): { color: Color } | { error: 'not-found' | 'full' } {
+    join(roomId: string, player: SeatPlayer, civ: CivId = DEFAULT_CIV): { color: Color } | { error: 'not-found' | 'full' } {
       const room = rooms.get(roomId);
       if (!room) return { error: 'not-found' };
       let color = COLORS.find((c) => room.seats[c]?.id === player.id);
       if (!color) {
         color = COLORS.find((c) => room.seats[c] === null);
         if (!color) return { error: 'full' };
-        room.seats[color] = player;
+        room.seats[color] = { ...player, civ };
         room.since = room.startedAt = now(); // the second player has arrived: the first army's clock starts
       }
       room.online[color] = true;
@@ -205,8 +211,8 @@ export function createRooms(now: () => number = Date.now) {
       if (!room?.result || !w || !b || room.startedAt === null) return null;
       return {
         roomId,
-        white: w,
-        black: b,
+        white: account(w),
+        black: account(b),
         minutes: room.minutes,
         moves: [...room.moves],
         result: room.result,

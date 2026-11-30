@@ -1,6 +1,5 @@
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import type { PieceSymbol } from 'chess.js';
 import { Component, useEffect, useImperativeHandle, useMemo, useRef, type ReactNode } from 'react';
 import {
   AnimationMixer,
@@ -16,8 +15,8 @@ import {
   type Object3D,
 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import type { Clips, PieceModel } from '@/civs';
 import { noRaycast } from '../courtyardLayout';
-import { HEIGHT, MODELS, type Clips } from './models';
 import { clipTime, keys, type PieceModelProps } from './rig';
 
 type Clip = keyof Clips;
@@ -110,12 +109,11 @@ export class ModelBoundary extends Component<{ fallback: ReactNode; children: Re
   }
 }
 
-/** A piece drawn from its .glb model (listed in MODELS). Faces +z, like the built-in models. */
-export function GlbPiece({ type, color, ref }: PieceModelProps & { type: PieceSymbol }) {
-  const entry = MODELS[type]!;
+/** A piece drawn from its .glb model. Faces +z, like the built-in models. */
+export function GlbPiece({ model: entry, height, color, ref }: PieceModelProps & { model: PieceModel; height: number }) {
   const gltf = useGLTF(entry.url, false, true);
   const root = useRef<Group>(null!);
-  const size = useMemo(() => fit(gltf.scene, HEIGHT[type]), [gltf.scene, type]);
+  const size = useMemo(() => fit(gltf.scene, height), [gltf.scene, height]);
 
   const model = useMemo(() => {
     const copy = clone(gltf.scene);
@@ -190,8 +188,8 @@ export function GlbPiece({ type, color, ref }: PieceModelProps & { type: PieceSy
     <group ref={root}>
       <primitive object={model} scale={size.scale} position={size.offset} />
       {/* the click target: invisible, but the raycaster still hits it */}
-      <mesh visible={false} position={[0, HEIGHT[type] / 2, 0]}>
-        <cylinderGeometry args={[0.35, 0.35, HEIGHT[type], 8]} />
+      <mesh visible={false} position={[0, height / 2, 0]}>
+        <cylinderGeometry args={[0.35, 0.35, height, 8]} />
       </mesh>
     </group>
   );

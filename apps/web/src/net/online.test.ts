@@ -1,8 +1,10 @@
 import { createApp } from '@chess/server/app';
 import { connectTest, truncate } from '@chess/server/test-db';
+import type { CivId } from '@chess/shared/civs';
 import type { ClientEvents, CreateAck, RoomState, ServerEvents } from '@chess/shared/protocol';
 import { io, type Socket } from 'socket.io-client';
 import { afterAll, afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { useSettings } from '@/state/settings';
 import { useGame } from '@/state/store';
 import { useAccount } from './account';
 import { useOnline } from './online';
@@ -90,6 +92,7 @@ async function startGame() {
 }
 
 test('a created room waits for an opponent, then both sides play', async () => {
+  useGame.setState({ armies: { w: 'stale', b: 'stale' } } as never);
   online().create(5);
   expect(online().status).toBe('connecting');
   await until(() => online().status === 'waiting');
@@ -101,7 +104,11 @@ test('a created room waits for an opponent, then both sides play', async () => {
   await bobJoins(roomId);
   await until(() => online().status === 'playing');
   expect(online()).toMatchObject({ running: 'w', connected: true, opponentOnline: true });
-  expect(online().players).toEqual({ w: { name: 'Me', rating: 1500 }, b: { name: 'Bob', rating: 1500 } });
+  expect(online().players).toEqual({
+    w: { name: 'Me', rating: 1500, civ: 'medieval' },
+    b: { name: 'Bob', rating: 1500, civ: 'medieval' },
+  });
+  expect(game().armies).toEqual({ w: 'medieval', b: 'medieval' }); // the board follows the room's seats
   expect(online().clocks.w).toBeGreaterThan(299_000);
 
   // A move made here reaches the opponent.
@@ -145,6 +152,21 @@ test('a room joined from a link gives the free seat', async () => {
   await bobMoves('e2e4');
   await until(() => game().history.length === 1);
   expect(game().submitText('e5')).toBe(true);
+});
+
+test("create and join send the player's civilization", async () => {
+  // With one civilization a sent id and a missing one mean the same, so send one the server refuses.
+  useSettings.setState({ civ: 'atlantis' as CivId });
+  online().create(5);
+  await until(() => online().status === 'off' || online().status === 'waiting');
+  expect(online().error).toBe('unreachable'); // what a refused create shows
+
+  const made = await new Promise<CreateAck>((resolve) => bob.emit('create', { color: 'w', minutes: 5 }, resolve));
+  if ('error' in made) throw new Error(made.error);
+  online().join(made.roomId);
+  await until(() => online().status === 'off' || online().status === 'waiting');
+  expect(online().error).toBe('not-found'); // what a refused join shows
+  useSettings.setState({ civ: 'medieval' });
 });
 
 test('a room that does not exist returns to the menu with the reason', async () => {

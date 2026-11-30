@@ -10,6 +10,8 @@ const DEFAULTS = {
   computerLevel: 'easy',
   computerMinutes: 0,
   reduceMotion: false,
+  civ: 'medieval',
+  otherCiv: 'medieval',
 } as const;
 const stored = new Map<string, string>();
 
@@ -76,6 +78,11 @@ test("the computer's level and time are kept when valid, and fall back otherwise
     computerLevel: 'easy',
     computerMinutes: 0,
   });
+});
+
+test('civilizations are kept when shipped, and fall back to the default otherwise', () => {
+  expect(sanitize({ civ: 'medieval', otherCiv: 'medieval' })).toMatchObject({ civ: 'medieval', otherCiv: 'medieval' });
+  expect(sanitize({ civ: 'atlantis', otherCiv: 3 })).toMatchObject({ civ: 'medieval', otherCiv: 'medieval' });
 });
 
 test('reduce motion is stored only when it is exactly true', () => {

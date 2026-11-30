@@ -9,6 +9,7 @@ import { serverUrl } from '@/net/server';
 import { useGame } from '@/state/store';
 import { useT } from '../i18n';
 import { BUTTON, FIELD, Segmented } from '../kit';
+import { CivPicker } from './CivPicker';
 
 /** Signing in; then choosing a time and creating a room, then waiting in it with the invite link. */
 export function OnlinePanel({ onBack, onProfile }: { onBack: () => void; onProfile: () => void }) {
@@ -22,6 +23,8 @@ export function OnlinePanel({ onBack, onProfile }: { onBack: () => void; onProfi
   const roomId = useOnline((s) => s.roomId);
   const error = useOnline((s) => s.error);
   const create = useOnline((s) => s.create);
+  const invite = useOnline((s) => s.invite);
+  const join = useOnline((s) => s.join);
   const leave = useOnline((s) => s.leave);
   const animating = useGame((s) => s.phase === 'animating');
   const [minutes, setMinutes] = useState(10);
@@ -115,6 +118,35 @@ export function OnlinePanel({ onBack, onProfile }: { onBack: () => void; onProfi
     );
   }
 
+  // An invite link, when there is a civilization to choose: the player picks theirs, then joins.
+  if (invite) {
+    return (
+      <>
+        <CivPicker setting="civ" />
+        <button
+          autoFocus
+          onClick={() => {
+            useComputer.getState().stop();
+            join(invite);
+          }}
+          disabled={animating}
+          className={BUTTON.primary}
+        >
+          {t.joinRoom}
+        </button>
+        <button
+          onClick={() => {
+            history.replaceState(null, '', location.pathname); // the address stops naming the room
+            onBack(); // which forgets the invite
+          }}
+          className={BUTTON.secondary}
+        >
+          {t.back}
+        </button>
+      </>
+    );
+  }
+
   return (
     <>
       <div className="flex items-center gap-3 rounded-md border border-line bg-ink/40 p-3">
@@ -136,6 +168,7 @@ export function OnlinePanel({ onBack, onProfile }: { onBack: () => void; onProfi
           {t.onlineError[error]}
         </p>
       )}
+      <CivPicker setting="civ" />
       <Segmented
         id="time-label"
         label={t.timeControl}

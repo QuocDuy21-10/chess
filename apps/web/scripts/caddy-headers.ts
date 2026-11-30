@@ -6,7 +6,7 @@ import { contentSecurityPolicy } from '../src/csp.ts';
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 
 // The engine's and the models' names carry a version and never change in place (src/engine/files.test.ts,
-// src/scene/pieces/models.test.ts); Next names its chunks by content. A changed sound reaches returning players
+// src/civs/civs.test.ts); Next names its chunks by content. A changed sound reaches returning players
 // within a week. Everything else, the page first, is revalidated, so a deploy is seen at once.
 const CACHE: [path: string, value: string][] = [
   ['/_next/static/*', IMMUTABLE],

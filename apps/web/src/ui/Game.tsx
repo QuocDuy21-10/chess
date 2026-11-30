@@ -3,10 +3,13 @@
 import { AnimatePresence, LazyMotion, MotionConfig } from 'motion/react';
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
-import { setPaused } from '@/audio/audio';
+import { setMusic, setPaused } from '@/audio/audio';
+import { civ, CIV_IDS } from '@/civs';
+import { musicFor } from '@/civs/music';
 import { useComputer } from '@/engine/computer';
 import { useOnline } from '@/net/online';
 import { useSettings } from '@/state/settings';
+import { useGame } from '@/state/store';
 import { Cinematic } from './Cinematic';
 import { GameOverModal } from './GameOverModal';
 import { Hud } from './Hud';
@@ -49,10 +52,28 @@ export function Game() {
 
   useEffect(() => setPaused(screen === 'paused'), [screen]);
 
-  // An invite link names its room in the address. Opening it joins that room straight away.
+  const mode = useGame((s) => s.mode);
+  const seat = useGame((s) => s.seat);
+  const turn = useGame((s) => s.turn);
+  const white = useGame((s) => s.armies.w);
+  const black = useGame((s) => s.armies.b);
+  const mine = useSettings((s) => s.civ);
+  // The tracks are set in the same task as the click that starts a game, which iOS needs to let a new one play.
+  useEffect(() => {
+    const { play, focus } = musicFor({ menu: screen === 'menu', mode, seat, turn, armies: { w: white, b: black }, mine });
+    setMusic(
+      play.map((id) => civ(id).music),
+      civ(focus).music,
+    );
+  }, [screen, mode, seat, turn, white, black, mine]);
+
+  // An invite link names its room in the address. With one civilization it joins straight away; with a choice,
+  // the online panel asks for the player's army first.
   useEffect(() => {
     const room = new URLSearchParams(window.location.search).get('room');
-    if (room) useOnline.getState().join(room);
+    if (!room) return;
+    if (CIV_IDS.length > 1) useOnline.setState({ invite: room });
+    else useOnline.getState().join(room);
   }, []);
 
   // Online, the server decides when the board shows: once both players are in the room.

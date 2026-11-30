@@ -6,6 +6,7 @@ import { useSettings } from '@/state/settings';
 import { useGame } from '@/state/store';
 import { useT } from '../i18n';
 import { BUTTON, Segmented } from '../kit';
+import { CivPicker } from './CivPicker';
 import { SidePicker } from './SidePicker';
 
 /** Choosing the side, the computer's strength and the time, then starting. */
@@ -31,6 +32,7 @@ export function ComputerPanel({ onBack, onPlay }: { onBack: () => void; onPlay: 
         </p>
       )}
       <SidePicker />
+      <CivPicker setting="civ" />
       <Segmented
         id="level-label"
         label={t.strength}

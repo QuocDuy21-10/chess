@@ -1,3 +1,4 @@
+import { DEFAULT_CIV } from '@chess/shared/civs';
 import type { ClientEvents, Player, RoomState, ServerEvents } from '@chess/shared/protocol';
 import type { Color } from 'chess.js';
 import { io, type Socket } from 'socket.io-client';
@@ -30,6 +31,7 @@ interface OnlineState {
   opponentOnline: boolean;
   players: Record<Color, Player | null>; // names and ratings, for the HUD
   error: OnlineError | null; // why the last room was left, when it was not the player's choice
+  invite: string | null; // a room an invite link named, waiting for the player to pick their army and join
   create(minutes: number): void;
   join(roomId: string): void;
   resign(): void;
@@ -47,6 +49,7 @@ const idle = {
   connected: false,
   opponentOnline: false,
   players: { w: null, b: null },
+  invite: null,
 };
 
 let socket: Socket<ServerEvents, ClientEvents> | null = null;
@@ -88,7 +91,12 @@ export const useOnline = create<OnlineState>((set, get) => {
       history.replaceState(null, '', `?room=${state.roomId}`);
     }
     moves = state.moves;
-    useGame.setState({ seat: state.color, send: state.started ? send : null, mode: 'online' });
+    useGame.setState({
+      seat: state.color,
+      send: state.started ? send : null,
+      mode: 'online',
+      armies: { w: state.players.w?.civ ?? DEFAULT_CIV, b: state.players.b?.civ ?? DEFAULT_CIV },
+    });
     set({
       status: state.started ? 'playing' : 'waiting',
       roomId: state.roomId,
@@ -118,15 +126,15 @@ export const useOnline = create<OnlineState>((set, get) => {
     const opened: Socket<ServerEvents, ClientEvents> = io(serverUrl(), { withCredentials: true, transports: ['websocket'] });
     socket = opened;
     const enter = (id: string) =>
-      opened.emit('join', { roomId: id }, (reply) => {
+      opened.emit('join', { roomId: id, civ: useSettings.getState().civ }, (reply) => {
         if ('error' in reply) quit(reply.error === 'full' || reply.error === 'rate-limited' ? reply.error : 'not-found');
       });
     // Runs on the first connection and again on every reconnection: joining is how a seat is reclaimed.
     opened.on('connect', () => {
       const id = get().roomId;
       if (id) return void enter(id);
-      const color = useSettings.getState().side;
-      opened.emit('create', { color, minutes }, (reply) => {
+      const { side: color, civ } = useSettings.getState();
+      opened.emit('create', { color, minutes, civ }, (reply) => {
         if ('error' in reply) return quit(reply.error === 'bad-request' ? 'unreachable' : reply.error);
         set({ roomId: reply.roomId });
         enter(reply.roomId);
