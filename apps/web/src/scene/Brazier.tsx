@@ -8,11 +8,11 @@ import { reducedMotion } from './tween';
 const LIGHT = 6;
 
 /** A stone bowl with a flame and a warm light, standing on the dais's top step (y = -0.5). */
-export function Brazier({ x, z }: { x: number; z: number }) {
+export function Brazier({ x, z, side }: { x: number; z: number; side: 1 | -1 }) {
   const light = useRef<PointLight>(null!);
   const flame = useRef<Mesh>(null!);
   const still = reducedMotion();
-  const phase = x * 3 + z; // so the four braziers do not flicker in step
+  const phase = side * (x * 3 + z); // by place on the dais (the far half is turned), so no two flicker in step
 
   useFrame(({ clock }) => {
     if (still) return;

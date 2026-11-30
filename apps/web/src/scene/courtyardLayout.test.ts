@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { DAIS_HALF, flagstones, random, ring, WALL_INNER } from './courtyardLayout';
+import { DAIS_HALF, flagstones, ownHalf, random, ring, WALL_INNER } from './courtyardLayout';
 
 test('random is the same sequence for the same seed, in [0, 1)', () => {
   const a = random(7);
@@ -26,4 +26,17 @@ test('ring spaces points evenly, each turned so a box lies along the circle', ()
   expect(east.z).toBeCloseTo(0);
   expect(east.angle).toBeCloseTo(Math.PI / 2);
   expect(ring(10, 4, Math.PI / 4)[0].x).toBeCloseTo(10 * Math.SQRT1_2);
+});
+
+test('a half and its 180° turn draw every wall piece, tower and flagstone exactly once', () => {
+  const R = 12;
+  const key = ({ x, z }: { x: number; z: number }) => `${Math.round(x * 1000)},${Math.round(z * 1000)}`;
+  const turn = ({ x, z }: { x: number; z: number }) => ({ x: -x, z: -z });
+  const lists: { x: number; z: number }[][] = [ring(R, 32), ring(R, 64), ring(R, 4, Math.PI / 4), flagstones()];
+  for (const items of lists) {
+    const half = ownHalf(items);
+    const drawn = [...half, ...half.map(turn)].map(key);
+    expect(new Set(drawn).size, 'drawn twice').toBe(drawn.length);
+    expect(drawn.sort()).toEqual(items.map(key).sort());
+  }
 });

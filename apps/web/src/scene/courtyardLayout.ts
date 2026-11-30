@@ -56,3 +56,12 @@ export function ring(radius: number, count: number, offset = 0): Placement[] {
     return { x: Math.sin(angle) * radius, z: Math.cos(angle) * radius, angle };
   });
 }
+
+const SEAM = 1e-6; // how close to the x axis a placement counts as lying on the seam
+
+/**
+ * The items one courtyard half draws: those on its side (+z), and of those on the seam only the ones at +x.
+ * The other half is the same list turned 180° about y, so between them every item is drawn exactly once.
+ */
+export const ownHalf = <T extends { x: number; z: number }>(items: T[]): T[] =>
+  items.filter(({ x, z }) => z > SEAM || (Math.abs(z) <= SEAM && x > 0));
