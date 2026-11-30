@@ -75,7 +75,10 @@ test('two players create a room, join it and trade moves', async () => {
   const { ann, bob, roomId, annState, bobState } = await startGame();
   expect(annState).toMatchObject({ roomId, color: 'w', started: true, opponentOnline: true, moves: [] });
   expect(bobState).toMatchObject({ roomId, color: 'b', started: true, opponentOnline: true, moves: [] });
-  expect(bobState.players).toEqual({ w: { name: 'Ann', rating: 1500 }, b: { name: 'Bob', rating: 1620 } });
+  expect(bobState.players).toEqual({
+    w: { name: 'Ann', rating: 1500, civ: 'medieval' },
+    b: { name: 'Bob', rating: 1620, civ: 'medieval' },
+  });
 
   const [ack, seenByAnn, seenByBob] = await Promise.all([move(ann, 'e2e4'), nextState(ann), nextState(bob)]);
   expect(ack).toEqual({ ok: true });
@@ -106,6 +109,14 @@ test('malformed requests get an answer and change nothing', async () => {
   expect(await join(ann, 'abcdefgh')).toEqual({ error: 'not-found' });
   const nothing = await new Promise((resolve) => ann.emit('join', null as never, resolve));
   expect(nothing).toEqual({ error: 'bad-request' });
+  const createWith = (civ: unknown) =>
+    new Promise<CreateAck>((resolve) => ann.emit('create', { color: 'w', minutes: 5, civ } as never, resolve));
+  expect(await createWith('atlantis')).toEqual({ error: 'bad-request' });
+  expect(await createWith(42)).toEqual({ error: 'bad-request' });
+  const joinWith = (civ: unknown) =>
+    new Promise<JoinAck>((resolve) => ann.emit('join', { roomId: 'abcdefgh', civ } as never, resolve));
+  expect(await joinWith('atlantis')).toEqual({ error: 'bad-request' });
+  expect(await joinWith('medieval')).toEqual({ error: 'not-found' }); // valid: reaches the room lookup
 });
 
 test('a player who drops is reported, and gets the game back on returning', async () => {

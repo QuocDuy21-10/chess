@@ -1,3 +1,4 @@
+import type { CivId } from '@chess/shared/civs';
 import { Chess, type Color } from 'chess.js';
 import { beforeEach, expect, test } from 'vitest';
 import { GAMES, REFUSALS } from '@chess/shared/testing';
@@ -39,15 +40,28 @@ test('the creator holds the seat they chose and the guest gets the other', () =>
   expect(rooms.state(id, 'b')).toMatchObject({
     started: true,
     opponentOnline: true,
-    players: { w: { name: 'Bob', rating: 1620 }, b: { name: 'Ann', rating: 1500 } }, // no user ids
+    players: { w: { name: 'Bob', rating: 1620, civ: 'medieval' }, b: { name: 'Ann', rating: 1500, civ: 'medieval' } }, // no user ids
   });
 });
 
 test('an empty seat has no player, and one account never takes both seats', () => {
   const id = newRoom(ANN, 'w');
-  expect(rooms.state(id, 'w')?.players).toEqual({ w: { name: 'Ann', rating: 1500 }, b: null });
+  expect(rooms.state(id, 'w')?.players).toEqual({ w: { name: 'Ann', rating: 1500, civ: 'medieval' }, b: null });
   expect(rooms.join(id, { ...ANN, name: 'Ann in another tab' })).toEqual({ color: 'w' });
   expect(rooms.state(id, 'w')?.started).toBe(false);
+});
+
+test('each seat keeps the civilization it was taken with, also when its player returns', () => {
+  const [red, blue] = ['red', 'blue'] as unknown as CivId[]; // rooms.ts stores what game.ts has already validated
+  const made = rooms.create(ANN, 'w', 5, red);
+  if ('error' in made) throw new Error(made.error);
+  rooms.join(made.roomId, ANN, blue); // the creator entering their own seat: the first choice stands
+  rooms.join(made.roomId, BOB, blue);
+  rooms.join(made.roomId, BOB, red); // Bob returning
+  expect(rooms.state(made.roomId, 'w')?.players).toEqual({
+    w: { name: 'Ann', rating: 1500, civ: 'red' },
+    b: { name: 'Bob', rating: 1620, civ: 'blue' },
+  });
 });
 
 test('a third player is refused, and a returning player gets their own seat back', () => {

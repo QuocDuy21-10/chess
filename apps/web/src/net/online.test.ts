@@ -101,7 +101,10 @@ test('a created room waits for an opponent, then both sides play', async () => {
   await bobJoins(roomId);
   await until(() => online().status === 'playing');
   expect(online()).toMatchObject({ running: 'w', connected: true, opponentOnline: true });
-  expect(online().players).toEqual({ w: { name: 'Me', rating: 1500 }, b: { name: 'Bob', rating: 1500 } });
+  expect(online().players).toEqual({
+    w: { name: 'Me', rating: 1500, civ: 'medieval' },
+    b: { name: 'Bob', rating: 1500, civ: 'medieval' },
+  });
   expect(online().clocks.w).toBeGreaterThan(299_000);
 
   // A move made here reaches the opponent.

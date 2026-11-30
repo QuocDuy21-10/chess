@@ -1,3 +1,4 @@
+import { DEFAULT_CIV, isCivId, type CivId } from '@chess/shared/civs';
 import type { ClientEvents, ServerEvents } from '@chess/shared/protocol';
 import type { Color } from 'chess.js';
 import type { Server, Socket } from 'socket.io';
@@ -34,6 +35,10 @@ export const userRoom = (userId: string) => `user:${userId}`;
 
 const matches = (value: unknown, pattern: RegExp): value is string =>
   typeof value === 'string' && pattern.test(value);
+
+/** The civilization a request names: the default when it names none (an older client), null when it is not one
+ *  this server ships. */
+const civOf = (value: unknown): CivId | null => (value === undefined ? DEFAULT_CIV : isCivId(value) ? value : null);
 
 /** Puts the rooms behind `io`: answers every game event and keeps the flag timers. Call `close` to stop the timers. */
 export function attachGame(io: GameServer, { sessions, now, timeControls, limits, onGameOver }: Options) {
@@ -112,19 +117,21 @@ export function attachGame(io: GameServer, { sessions, now, timeControls, limits
 
     socket.on('create', (payload, ack) => {
       if (typeof ack !== 'function') return;
-      const { color, minutes } = Object(payload) as Record<string, unknown>;
-      if ((color !== 'w' && color !== 'b') || typeof minutes !== 'number' || !timeControls.includes(minutes)) {
+      const { color, minutes, civ } = Object(payload) as Record<string, unknown>;
+      const army = civOf(civ);
+      if ((color !== 'w' && color !== 'b') || typeof minutes !== 'number' || !timeControls.includes(minutes) || !army) {
         return ack({ error: 'bad-request' });
       }
-      ack(rooms.create(socket.data.user, color, minutes));
+      ack(rooms.create(socket.data.user, color, minutes, army));
     });
 
     socket.on('join', (payload, ack) => {
       if (typeof ack !== 'function') return;
-      const { roomId } = Object(payload) as Record<string, unknown>;
-      if (!matches(roomId, ROOM)) return ack({ error: 'bad-request' });
+      const { roomId, civ } = Object(payload) as Record<string, unknown>;
+      const army = civOf(civ);
+      if (!matches(roomId, ROOM) || !army) return ack({ error: 'bad-request' });
       vacate(socket); // a connection sits in one room at a time
-      const seat = rooms.join(roomId, socket.data.user);
+      const seat = rooms.join(roomId, socket.data.user, army);
       if ('error' in seat) return ack(seat);
       const key = `${roomId}:${seat.color}`;
       const earlier = seated.get(key);
