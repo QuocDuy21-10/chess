@@ -15,6 +15,7 @@ export interface SequencerDeps {
   wait?: (ms: number) => Promise<void>;
   sound?: (name: SoundName, delayMs?: number) => void;
   camera?: Pick<CameraRigHandle, 'focus' | 'reset'>;
+  heightOf?: (piece: Piece) => number; // a piece's height in squares, which the close-up frames
 }
 
 /** Plays steps one after another. Each step's effect lands after its animation ends. */
@@ -47,7 +48,7 @@ async function move(
 }
 
 async function animate(step: Step, deps: SequencerDeps, offSquare: Map<PieceId, Point>) {
-  const { actors, getPieces, wait = (ms) => tween(ms, () => {}), sound, camera } = deps;
+  const { actors, getPieces, wait = (ms) => tween(ms, () => {}), sound, camera, heightOf } = deps;
   const squareOf = (id: PieceId) => getPieces().find((p) => p.id === id)?.square;
 
   if (step.kind === 'walk' || step.kind === 'hop') {
@@ -73,7 +74,8 @@ async function animate(step: Step, deps: SequencerDeps, offSquare: Map<PieceId, 
   const standOff = shortOf(target, origin, STAND_OFF);
 
   offSquare.set(step.attacker, standOff);
-  void camera?.focus(origin, target); // glides in while the attacker approaches
+  const lift = Math.max(heightOf?.(attackerPiece) ?? 0, heightOf?.(defenderPiece) ?? 0) / 2;
+  void camera?.focus(origin, target, undefined, lift); // glides in while the attacker approaches
   await move(attacker, origin, standOff, attackerPiece.type === 'n' ? 'hop' : 'walk', sound);
   attacker.face(target);
   defender.face(standOff);

@@ -3,6 +3,7 @@ import { gameResult, type Result } from '@chess/shared/result';
 import { Chess, type Color, type Move, type Square } from 'chess.js';
 import { create } from 'zustand';
 import { duck, fadeMusic, play } from '@/audio/audio';
+import { civ } from '@/civs';
 import { planMove } from '@/game/planMove';
 import { applyStep, matchesBoard, piecesFromBoard } from '@/game/position';
 import { squareToWorld } from '@/game/squares';
@@ -230,8 +231,8 @@ export const nearAndFar = (side: Color, near: CivId, far: CivId): Record<Color, 
 export function previewArmies() {
   const { mode, history, result, armies } = useGame.getState();
   if (mode !== 'local' || history.length > 0 || result) return;
-  const { side, civ, otherCiv } = useSettings.getState();
-  const next = nearAndFar(side, civ, otherCiv);
+  const { side, civ: mine, otherCiv } = useSettings.getState();
+  const next = nearAndFar(side, mine, otherCiv);
   if (next.w !== armies.w || next.b !== armies.b) useGame.setState({ armies: next });
 }
 
@@ -254,11 +255,12 @@ async function animate(move: Move) {
     getPieces: () => get().pieces,
     setPieces: (pieces) => set({ pieces }),
     sound: play,
+    heightOf: (piece) => civ(get().armies[piece.color]).height[piece.type],
     camera: {
-      focus(a, b) {
+      focus(a, b, ms, lift) {
         set({ cinematic: true });
         duck(true);
-        return cameraRig.focus(a, b);
+        return cameraRig.focus(a, b, ms, lift);
       },
       reset() {
         set({ cinematic: false });
@@ -280,7 +282,7 @@ async function animate(move: Move) {
       // hold on the mated king before the result is announced
       const at = squareToWorld(king.square);
       set({ cinematic: true });
-      await cameraRig.focus(at, at, CAMERA.checkmateMs);
+      await cameraRig.focus(at, at, CAMERA.checkmateMs, civ(get().armies[king.color]).height.k / 2);
       set({ cinematic: false });
       void cameraRig.reset();
     }

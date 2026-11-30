@@ -189,3 +189,14 @@ test('a capture that promotes fights, walks, then promotes, and the piece keeps 
   expect(last.lastIndexOf('w-p-h2 walk end')).toBeGreaterThan(last.indexOf('b-n-g8 die end'));
   expect(pieces.find((p) => p.id === 'w-p-h2')).toMatchObject({ type: 'n', square: 'g8' });
 });
+
+test('the close-up rises to half the taller fighter', async () => {
+  const { deps } = setup('rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2');
+  const lifts: (number | undefined)[] = [];
+  await runSteps([{ kind: 'combat', attacker: 'w-p-e4', defender: 'b-p-d5' }], {
+    ...deps,
+    heightOf: (piece) => (piece.color === 'w' ? 1.25 : 0.9),
+    camera: { focus: async (_a, _b, _ms, lift) => void lifts.push(lift), reset: async () => {} },
+  });
+  expect(lifts).toEqual([0.625]);
+});
