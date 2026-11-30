@@ -22,6 +22,13 @@ export const PALETTE = {
   flame: '#FFA040',
   sun: '#FFD9B0',
   skyFill: '#7F93B8',
+  sandstone: '#B89562',
+  sandstoneDark: '#8A6B40',
+  lapis: '#1F4E9C',
+  ochre: '#A4442A',
+  nile: '#2E4A5A',
+  palm: '#3E5A34',
+  haze: '#4A4650', // a far pyramid, halfway into the dusk
 } as const;
 
 export const TEAM = { w: PALETTE.red, b: PALETTE.blue } as const;

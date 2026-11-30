@@ -49,6 +49,22 @@ export function flagstones(seed = 7): Slab[] {
   return slabs;
 }
 
+/** What an Egyptian half shows beyond its wall: palms along the Nile and two pyramids behind them. They stand close
+ *  and tall enough to show over the wall from the board's cameras. */
+export function farView(seed = 11): { palms: Placement[]; pyramids: Placement[] } {
+  const next = random(seed);
+  const palms = Array.from({ length: 16 }, (_, i) => ({
+    x: -18.75 + i * 2.5 + (next() - 0.5) * 1.4,
+    z: 15.5 + next() * 3,
+    angle: next() * Math.PI * 2,
+  }));
+  const pyramids = [
+    { x: -11, z: 32, angle: Math.PI / 4 },
+    { x: 7, z: 38, angle: Math.PI / 4 },
+  ];
+  return { palms, pyramids };
+}
+
 /** `count` points evenly around a circle of `radius`, starting at +z and turning toward +x. */
 export function ring(radius: number, count: number, offset = 0): Placement[] {
   return Array.from({ length: count }, (_, i) => {
