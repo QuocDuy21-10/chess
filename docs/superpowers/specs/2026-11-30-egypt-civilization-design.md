@@ -61,12 +61,13 @@ the `useDeferredValue` behaviour in `scene/Piece.tsx` that keeps the old set on 
 Leaving an online game (`net/online.ts`) or the computer (`engine/computer.ts`) sets `mode: 'local'` but leaves
 `armies` as that game's, until a setting changes and the `useSettings.subscribe` in `state/store.ts` runs.
 
-- Move that subscriber's body into `previewArmies()` in `state/store.ts` (same rule: local mode, no moves, no result;
-  `nearAndFar(side, civ, otherCiv)`).
-- Call it from the settings subscriber, and from a new `useGame.subscribe((s, prev) => ...)` when `mode` changes to
-  `'local'` from anything else. One place, no edit in `online.ts` or `computer.ts`.
-- Test (`state/store.test.ts`): with `mode: 'computer'` and other armies, switching to `'local'` on an empty board
-  sets `armies` from the settings; with moves on the board it does not.
+- Move that subscriber's body into an exported `previewArmies()` in `state/store.ts` (same rule: local mode, no
+  moves, no result; `nearAndFar(side, civ, otherCiv)`), still called by the settings subscriber.
+- Both ways out (`quit` in `net/online.ts`, `stop` in `engine/computer.ts`) already end with
+  `sync([]).then(() => newGame())`; they call `previewArmies()` right after that `newGame()`. A subscriber on `mode`
+  would run too early: `mode` turns `'local'` while the old game's moves are still on the board.
+- Tests (`engine/computer.test.ts`, `net/online.test.ts`): after stopping or leaving, once the new game has started,
+  `armies` are the settings' preview.
 
 ### 1.3 The duel close-up follows the pieces' height
 
