@@ -78,7 +78,7 @@ The server applies pending migrations when it starts; two instances starting tog
 just ended, and exits. Rooms are kept in memory, so a restart or a new deploy ends every game in progress.
 
 The site caches `/engine/*` and `/models/*` for a year (the files' names carry a version: a changed file needs a
-new name, which `src/engine/files.test.ts` and `src/scene/pieces/models.test.ts` enforce) and `/audio/*` for a
+new name, which `src/engine/files.test.ts` and `src/civs/civs.test.ts` enforce) and `/audio/*` for a
 week. `scripts/caddy-headers.ts` writes these headers and the security headers.
 
 The project's own setup, a VPS deployed by GitHub Actions, is described below.

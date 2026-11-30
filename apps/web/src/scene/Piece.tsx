@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { Vector3, type Group } from 'three';
+import { civ, DEFAULT_CIV } from '@/civs';
 import { squareToWorld } from '@/game/squares';
 import type { Piece, Point } from '@/game/types';
 import { useGame } from '@/state/store';
@@ -9,7 +10,6 @@ import { Bishop } from './pieces/Bishop';
 import { GlbPiece, ModelBoundary } from './pieces/GlbPiece';
 import { King } from './pieces/King';
 import { Knight } from './pieces/Knight';
-import { MODELS } from './pieces/models';
 import { Pawn } from './pieces/Pawn';
 import { Queen } from './pieces/Queen';
 import type { Rig } from './pieces/rig';
@@ -89,6 +89,7 @@ export function PieceActor({ piece }: { piece: Piece }) {
   const Built = BUILT[piece.type];
   const color = TEAM[piece.color];
   const built = <Built ref={rig} color={color} />;
+  const army = civ(DEFAULT_CIV);
   return (
     <group
       ref={group}
@@ -99,15 +100,11 @@ export function PieceActor({ piece }: { piece: Piece }) {
       }}
     >
       <group ref={model}>
-        {MODELS[piece.type] ? (
-          <ModelBoundary fallback={built}>
-            <Suspense fallback={built}>
-              <GlbPiece type={piece.type} ref={rig} color={color} />
-            </Suspense>
-          </ModelBoundary>
-        ) : (
-          built
-        )}
+        <ModelBoundary fallback={built}>
+          <Suspense fallback={built}>
+            <GlbPiece model={army.models[piece.type]} height={army.height[piece.type]} ref={rig} color={color} />
+          </Suspense>
+        </ModelBoundary>
       </group>
     </group>
   );
