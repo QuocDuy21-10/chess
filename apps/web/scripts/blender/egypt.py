@@ -649,7 +649,7 @@ def _trunk(rig, spec, colour, headless):
     """The body, neck and skull as one smooth mesh, each vertex following the one or two nearest bones."""
     k = spec["chest"] / 0.36
     radius = {"Spine1": (0.15 * k, 0.14 * k), "Spine2": (0.14 * k, 0.155 * k), "Spine3": (0.17 * k, 0.15 * k),
-              "Neck": (0.11 * k, 0.065 * k), "Head": (0.075 * k, 0.05 * k)}
+              "Neck": (0.11 * k, 0.065 * k), "Head": (0.075 * k, 0.05 * k), **spec.get("trunk", {})}
     names = [n for n in TRUNK if not (headless and n == "Head")]
     spans = {n: (rig.data.bones[n].head_local.copy(), rig.data.bones[n].tail_local.copy()) for n in TRUNK}
     shape = Shape()
@@ -689,8 +689,8 @@ def _trunk(rig, spec, colour, headless):
 def _limbs(rig, spec, colour):
     """Legs and tail: tapering segments with round joints, each rigid to its bone."""
     k = spec["chest"] / 0.36
-    profile = {"FrontUpper": (0.095, 0.052), "FrontLower": (0.052, 0.038), "BackUpper": (0.13, 0.058),
-               "BackLower": (0.056, 0.036)}
+    profile = spec.get("limbs", {"FrontUpper": (0.095, 0.052), "FrontLower": (0.052, 0.038),
+                                 "BackUpper": (0.13, 0.058), "BackLower": (0.056, 0.036)})
     parts = []
     for leg in LEG_ENDS:
         end = "Front" if leg.startswith("Front") else "Back"
@@ -706,18 +706,27 @@ def _limbs(rig, spec, colour):
         a, b = foot.head_local.copy(), foot.tail_local.copy()
         along = (b - a).normalized()
         shape = Shape()
-        shape.cone(a, b, 0.038 * k, 0.045 * k, colour, 10, smooth=True)
-        shape.ball(b, (0.058 * k, 0.07 * k, 0.045 * k), colour, 10, 6)
-        for toe in (-1, 0, 1):
-            tip = b + Vector((toe * 0.03 * k, 0, 0)) + along * 0.045 * k
-            shape.ball(tip, (0.019 * k, 0.03 * k, 0.022 * k), colour, 6, 4)
+        if spec.get("hooves"):
+            wall = a.lerp(b, 0.45)
+            shape.cone(a, wall, profile[end + "Lower"][1] * k, 0.032 * k, colour, 10, smooth=True)
+            shape.cone(wall, b, 0.036 * k, 0.052 * k, BLACK, 10)
+        else:
+            shape.cone(a, b, 0.038 * k, 0.045 * k, colour, 10, smooth=True)
+            shape.ball(b, (0.058 * k, 0.07 * k, 0.045 * k), colour, 10, 6)
+            for toe in (-1, 0, 1):
+                tip = b + Vector((toe * 0.03 * k, 0, 0)) + along * 0.045 * k
+                shape.ball(tip, (0.019 * k, 0.03 * k, 0.022 * k), colour, 6, 4)
         parts.append(shape.build(leg + "Foot", leg + "Foot"))
-    for name, r0, r1 in (("Tail1", 0.04, 0.028), ("Tail2", 0.028, 0.02)):
+    # A lion's thin tail with a tuft, or whatever spec["tail_hair"] says: (radius at root, middle, tip) of dark hair.
+    hair = spec.get("tail_hair")
+    radii = hair or (0.04, 0.028, 0.02)
+    for i, name in enumerate(("Tail1", "Tail2")):
         b = rig.data.bones[name]
+        shade = HAIR if hair else colour
         shape = Shape()
-        shape.cone(b.head_local, b.tail_local, r0 * k, r1 * k, colour, 8, smooth=True)
-        shape.ball(b.head_local, (r0 * k,) * 3, colour, 8, 5)
-        if name == "Tail2":
+        shape.cone(b.head_local, b.tail_local, radii[i] * k, radii[i + 1] * k, shade, 8, smooth=True)
+        shape.ball(b.head_local, (radii[i] * k,) * 3, shade, 8, 5)
+        if name == "Tail2" and not hair:
             shape.ball(b.tail_local, (0.045 * k, 0.045 * k, 0.045 * k), HAIR, 8, 5)
         parts.append(shape.build(name, name))
     return parts
@@ -749,15 +758,16 @@ def place(rig, name, point):
     shift(pb, Vector(point) - pb.head)
 
 
-def reach(rig, leg, target, foot=(0.0, -1.0, -0.3)):
+def reach(rig, leg, target, foot=(0.0, -1.0, -0.3), knee_back=None):
     """Two-bone inverse kinematics in the side plane: bends `leg` ("FrontLeft", ...) so that its ankle lands on
-    `target`. Fore legs bend backwards at the knee, hind legs forwards. The paw then points along `foot`."""
+    `target`. A cat's fore legs bend backwards at the knee and its hind legs forwards (`knee_back` overrides, as for
+    a horse, which does the opposite). The paw then points along `foot`."""
     upper, lower = rig.pose.bones[leg + "Upper"], rig.pose.bones[leg + "Lower"]
     a, b = upper.length, lower.length
     to = Vector(target) - upper.head
     d = max(abs(a - b) + 1e-4, min(a + b - 1e-4, to.length))
     bend = math.acos(max(-1.0, min(1.0, (a * a + d * d - b * b) / (2 * a * d))))
-    if leg.startswith("Back"):
+    if not (leg.startswith("Front") if knee_back is None else knee_back):
         bend = -bend
     aim(upper, Quaternion(LEFT, bend) @ to.normalized())
     aim(lower, upper.head + to.normalized() * d - lower.head)
@@ -875,7 +885,7 @@ def make_clips(rig, clips, animated, scaled=()):
             for bone in animated:
                 pb = rig.pose.bones[bone]
                 pb.keyframe_insert("rotation_quaternion", frame=frame, group=pb.name)
-                if bone in (H("Hips"), "Root"):
+                if bone in (H("Hips"), "Root", "Car"):
                     pb.keyframe_insert("location", frame=frame, group=pb.name)
             for bone in scaled:
                 rig.pose.bones[bone].keyframe_insert("scale", frame=frame, group=bone)
