@@ -1,8 +1,10 @@
+import type { CivId } from '@chess/shared/civs';
 import { GAMES, playMoves, REFUSALS } from '@chess/shared/testing';
 import { Chess, type Color } from 'chess.js';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { matchesBoard } from '@/game/position';
-import { moveList, pliesToUndo, useGame } from './store';
+import { useSettings } from './settings';
+import { moveList, nearAndFar, pliesToUndo, useGame } from './store';
 
 const game = () => useGame.getState();
 
@@ -345,4 +347,31 @@ test.each(REFUSALS)('$name is refused when typed, and changes nothing', async ({
   expect(game().submitText(refused)).toBe(false); // a bare g7g8 matches no move: chess.js spells it g7g8q
   expect(game().history).toHaveLength(moves.length);
   expect(game().phase).toBe('idle');
+});
+
+test('nearAndFar puts the near civilization on the side nearest the player', () => {
+  const [near, far] = ['near', 'far'] as unknown as CivId[];
+  expect(nearAndFar('w', near, far)).toEqual({ w: 'near', b: 'far' });
+  expect(nearAndFar('b', near, far)).toEqual({ w: 'far', b: 'near' });
+});
+
+test('before a local game moves, the board previews the pickers; after, and through a new game, the armies stay', async () => {
+  const id = (name: string) => name as CivId; // made-up ids: the store copies whatever the settings hold
+  useSettings.setState({ side: 'b', civ: id('mine'), otherCiv: id('theirs') });
+  expect(game().armies).toEqual({ w: 'theirs', b: 'mine' });
+
+  await play('e4');
+  useSettings.setState({ civ: id('changed') });
+  expect(game().armies).toEqual({ w: 'theirs', b: 'mine' });
+
+  game().newGame();
+  expect(game().armies).toEqual({ w: 'theirs', b: 'mine' });
+  useSettings.setState({ side: 'w', civ: id('medieval'), otherCiv: id('medieval') }); // back to the defaults
+});
+
+test('a game against the computer or online is never overwritten by the pickers', () => {
+  useGame.setState({ mode: 'computer', armies: { w: 'medieval', b: 'medieval' } });
+  useSettings.setState({ otherCiv: 'x' as CivId });
+  expect(game().armies).toEqual({ w: 'medieval', b: 'medieval' });
+  useSettings.setState({ otherCiv: 'medieval' });
 });

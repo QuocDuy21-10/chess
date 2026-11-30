@@ -6,8 +6,8 @@ import { useComputer } from '@/engine/computer';
 import { prefetchEngine } from '@/engine/prefetch';
 import { useAccount } from '@/net/account';
 import { useOnline } from '@/net/online';
-import { prefersReducedMotion } from '@/state/settings';
-import { useGame } from '@/state/store';
+import { prefersReducedMotion, useSettings } from '@/state/settings';
+import { nearAndFar, useGame } from '@/state/store';
 import { useT } from './i18n';
 import { ChevronRight, Cpu, Crown, Gear, Globe, Users } from './icons';
 import { BUTTON, CARD, IconButton } from './kit';
@@ -54,6 +54,9 @@ export function MainMenu({ onPlay, onSettings }: { onPlay: () => void; onSetting
 
   /** A two-player game. Leaving the computer resets the board by itself. */
   function twoPlayers() {
+    const { side, civ, otherCiv } = useSettings.getState();
+    // While a move animates newGame() does nothing: that game goes on, and keeps its armies.
+    if (computerOn || useGame.getState().phase !== 'animating') useGame.setState({ armies: nearAndFar(side, civ, otherCiv) });
     if (computerOn) stopComputer();
     else newGame();
     onPlay();
