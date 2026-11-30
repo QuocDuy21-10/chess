@@ -1,6 +1,6 @@
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { Component, useEffect, useImperativeHandle, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import {
   AnimationMixer,
   Box3,
@@ -90,23 +90,6 @@ function idle({ mixer, actions }: NonNullable<ReturnType<typeof animate>>, delta
   only(actions, 'idle');
   actions.idle.paused = false;
   mixer.update(delta);
-}
-
-let warned = false;
-
-/** Shows `fallback` (the built-in model) when a model fails to load, so the game stays playable. */
-export class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch(error: unknown) {
-    if (!warned) console.warn('A piece model failed to load; using the built-in model instead.', error);
-    warned = true;
-  }
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
 }
 
 /** A piece drawn from its .glb model. Faces +z, like the built-in models. */
