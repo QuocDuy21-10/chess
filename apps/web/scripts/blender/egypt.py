@@ -399,6 +399,19 @@ def ribbon(body, name, surface, path, width, offset, swatch, front=True, steps=1
     return skin_like(obj, body)
 
 
+def collar(body, surface):
+    """The broad wesekh collar: three bands of faience and gold lying on the chest and shoulders, front and back."""
+    neck = body.parent.pose.bones[H("Neck")].head.z
+    bands = (LAPIS, GOLD, OCHRE)
+    parts = []
+    for front in (True, False):
+        dip = 0.13 if front else 0.07
+        path = [(-0.13, neck - 0.03), (-0.085, neck - 0.03 - dip * 0.65), (0.0, neck - 0.03 - dip),
+                (0.085, neck - 0.03 - dip * 0.65), (0.13, neck - 0.03)]
+        parts.append(ribbon(body, "Collar", surface, path, 0.075, 0.045, lambda i, j: bands[j], front=front, across=3))
+    return parts
+
+
 def _ring_radii(points, centre, segments, margin):
     radii = []
     for s in range(segments):
@@ -651,6 +664,12 @@ def buckle(rig):
     aim(pbone(rig, "RightLeg"), (-0.05, 0.6, -0.8))
     aim(pbone(rig, "LeftArm"), (0.6, -0.1, -0.6))
     aim(pbone(rig, "RightArm"), (-0.6, 0.1, -0.6))
+
+
+def give(rig):
+    """The knees giving way."""
+    legs(rig, (0.08, -0.55, -0.83), (0.04, 0.6, -0.8), (-0.08, -0.5, -0.86), (-0.04, 0.65, -0.76))
+    shift(pbone(rig, "Hips"), (0, 0.04, -0.2))
 
 
 def kneel(rig, bow=30):
