@@ -79,9 +79,10 @@ export function MainMenu({ onPlay, onSettings }: { onPlay: () => void; onSetting
     profile: t.profile,
   };
 
+  // No fade in, and a plain headline and call to action: the static page shows them before any script has run.
   return (
     <m.div
-      initial={{ opacity: 0 }}
+      initial={false}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.25 }}
@@ -109,13 +110,11 @@ export function MainMenu({ onPlay, onSettings }: { onPlay: () => void; onSetting
             <m.p {...rise(0)} className="text-xs font-semibold tracking-[0.2em] text-gold uppercase">
               {t.heroEyebrow}
             </m.p>
-            <m.h1 {...rise(1)} className="font-display text-display font-semibold text-balance text-ivory">
-              {t.heroTitle}
-            </m.h1>
-            <m.p {...rise(2)} className="max-w-md text-lg text-muted">
+            <h1 className="font-display text-display font-semibold text-balance text-ivory">{t.heroTitle}</h1>
+            <m.p {...rise(1)} className="max-w-md text-lg text-muted">
               {t.heroLead}
             </m.p>
-            <m.div {...rise(3)} className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-3">
               {inProgress ? (
                 <>
                   <button autoFocus onClick={onPlay} className={`${BUTTON.gold} px-6`}>
@@ -136,8 +135,8 @@ export function MainMenu({ onPlay, onSettings }: { onPlay: () => void; onSetting
                   {t.playNow}
                 </button>
               )}
-            </m.div>
-            <m.div {...rise(4)} className="flex gap-2 text-sm">
+            </div>
+            <m.div {...rise(2)} className="flex gap-2 text-sm">
               <button onClick={() => scrollTo('modes')} className={BUTTON.ghost}>
                 {t.chooseMode}
               </button>

@@ -30,7 +30,7 @@ export function PlayerCard({ color, className = '' }: { color: Color; className?
     <section
       aria-label={t.team[color]}
       data-active={toMove}
-      className={`relative flex min-w-0 items-center gap-3 bg-surface px-3 py-2 transition-[box-shadow,border-color] duration-250 data-[active=true]:shadow-[inset_3px_0_0_var(--color-emerald-bright)] landscape:mx-3 landscape:my-1 landscape:rounded-md landscape:border landscape:border-line landscape:bg-surface-2/60 landscape:data-[active=true]:border-emerald/60 short:landscape:py-1 ${className}`}
+      className={`relative flex min-w-0 items-center gap-3 bg-surface px-3 py-2 transition-[box-shadow,border-color] duration-250 data-[active=true]:shadow-[inset_3px_0_0_var(--color-emerald-bright)] landscape:mx-3 landscape:my-1 landscape:rounded-md landscape:border landscape:border-line landscape:bg-surface-2/60 landscape:data-[active=true]:border-emerald/60 short:landscape:mx-2 short:landscape:gap-2 short:landscape:px-2 short:landscape:py-1 ${className}`}
     >
       <span
         aria-hidden
@@ -87,7 +87,7 @@ function Clock({ color }: { color: Color }) {
     <span
       data-running={color === running}
       data-low={seconds <= 30}
-      className="rounded-sm px-2 py-0.5 text-lg font-semibold text-ivory tabular-nums data-[low=true]:text-danger data-[running=true]:bg-emerald/20 data-[running=true]:data-[low=true]:animate-pulse-danger data-[running=true]:data-[low=false]:text-emerald-bright landscape:text-2xl short:landscape:text-lg"
+      className="rounded-sm px-2 py-0.5 text-lg font-semibold text-ivory tabular-nums data-[low=true]:text-danger data-[running=true]:data-[low=true]:animate-pulse-danger data-[running=true]:data-[low=false]:bg-emerald/10 data-[running=true]:data-[low=false]:text-emerald-bright landscape:text-2xl short:landscape:px-1 short:landscape:text-base"
     >
       {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
     </span>

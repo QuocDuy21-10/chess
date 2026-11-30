@@ -8,7 +8,7 @@ const base =
 
 /** Button looks, also used on links that act as buttons (the sign-in providers). */
 export const BUTTON = {
-  primary: `${base} bg-emerald text-ivory shadow-card hover:bg-emerald-bright`,
+  primary: `${base} bg-emerald text-ivory shadow-card hover:bg-emerald-bright hover:text-ink`,
   gold: `${base} bg-gold text-ink shadow-glow-gold hover:bg-gold-light`,
   secondary: `${base} border border-line bg-surface-2/60 text-ivory hover:border-gold/40 hover:bg-surface-2`,
   ghost: `${base} text-muted hover:bg-surface-2 hover:text-ivory`,

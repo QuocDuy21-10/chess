@@ -148,7 +148,7 @@ function Status() {
       <p className="flex flex-wrap items-center gap-2 text-ivory">
         {outcome ?? t.toMove(t.team[turn])}
         {!result && inCheck && (
-          <span className="rounded-sm bg-danger/15 px-1.5 py-0.5 text-xs font-semibold tracking-wide text-danger uppercase">{t.check}</span>
+          <span className="rounded-sm border border-danger/50 px-1.5 py-0.5 text-xs font-semibold tracking-wide text-danger uppercase">{t.check}</span>
         )}
       </p>
       {trouble && (
@@ -195,6 +195,13 @@ function ResignButton({ onResign }: { onResign: () => void }) {
 function ResignDialog({ onClose }: { onClose: () => void }) {
   const t = useT();
   const online = useGame((s) => s.mode === 'online');
+  const over = useGame((s) => s.result !== null);
+  // useComputer.resign() does nothing while a move animates, so Yes waits for the computer's move to land
+  const waiting = useGame((s) => s.mode === 'computer' && s.phase === 'animating');
+  // a mate or a flag can end the game while the question is still open
+  useEffect(() => {
+    if (over) onClose();
+  }, [over, onClose]);
   function confirm() {
     if (online) useOnline.getState().resign(); // the server tells both players, and the game-over dialog follows
     else useComputer.getState().resign();
@@ -204,7 +211,7 @@ function ResignDialog({ onClose }: { onClose: () => void }) {
     <Modal label={t.resignConfirm} onCancel={onClose}>
       <h2 className="font-display text-2xl font-semibold text-ivory">{t.resignConfirm}</h2>
       <div className="mt-6 flex gap-2">
-        <button onClick={confirm} className={`${BUTTON.danger} flex-1`}>
+        <button onClick={confirm} disabled={waiting} className={`${BUTTON.danger} flex-1`}>
           {t.yes}
         </button>
         <button autoFocus onClick={onClose} className={`${BUTTON.secondary} flex-1`}>
@@ -279,7 +286,7 @@ function MoveList() {
     <ol aria-label={t.moves} className="min-h-0 flex-1 overflow-y-auto rounded-md border border-line/60 bg-ink/30 p-2 text-sm tabular-nums">
       {rows.map(([first, second], i) => (
         <li key={i} ref={i === rows.length - 1 ? latest : undefined} className="grid grid-cols-[2rem_1fr_1fr] gap-2 py-0.5">
-          <span className="text-subtle">{i + 1}.</span>
+          <span className="text-muted">{i + 1}.</span>
           {[first, second].map(
             (san, j) =>
               san && (
