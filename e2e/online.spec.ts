@@ -25,11 +25,12 @@ test('two browsers play online through the real server, and the game reaches the
 
   // force: on a CI runner the software-rendered scene starves animation frames, so the stability check never passes
   await page.getByRole('button', { name: 'Main menu' }).click({ force: true });
-  // the dialog fades out first and, still modal, would swallow a forced click on what is behind it
-  await expect(page.getByRole('dialog', { name: 'Game over' })).toBeHidden();
+  // the dialog fades out first and, still modal, would swallow a forced click on what is behind it.
+  // A fade or a panel swap needs a few frames, and a starved runner draws one every few seconds: wait longer.
+  await expect(page.getByRole('dialog', { name: 'Game over' })).toBeHidden({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Play online' }).click({ force: true });
   await page.getByRole('button', { name: 'Profile' }).click({ force: true });
-  await expect(page.getByText('Win · E2E Bob').first()).toBeVisible(); // the opponent in the match history
+  await expect(page.getByText('Win · E2E Bob').first()).toBeVisible({ timeout: 30_000 }); // the opponent in the match history
   expect(bobProblems).toEqual([]);
   await bobContext.close();
 });
