@@ -225,14 +225,17 @@ export const useGame = create<GameState>((set, get) => ({
 export const nearAndFar = (side: Color, near: CivId, far: CivId): Record<Color, CivId> =>
   side === 'w' ? { w: near, b: far } : { w: far, b: near };
 
-// In the lobby, before a local game has moved, the board previews the civilizations picked there.
-// A game in progress, against the computer or online, keeps the armies it started with.
-useSettings.subscribe((s) => {
+/** In the lobby, before a local game has moved, the board previews the civilizations picked there.
+ *  A game in progress, against the computer or online, keeps the armies it started with. */
+export function previewArmies() {
   const { mode, history, result, armies } = useGame.getState();
   if (mode !== 'local' || history.length > 0 || result) return;
-  const next = nearAndFar(s.side, s.civ, s.otherCiv);
+  const { side, civ, otherCiv } = useSettings.getState();
+  const next = nearAndFar(side, civ, otherCiv);
   if (next.w !== armies.w || next.b !== armies.b) useGame.setState({ armies: next });
-});
+}
+
+useSettings.subscribe(() => previewArmies());
 
 const { getState: get, setState: set } = useGame;
 

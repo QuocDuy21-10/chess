@@ -2,7 +2,7 @@ import { Chess, type Color } from 'chess.js';
 import { create } from 'zustand';
 import { CIV_IDS, pickOpponent } from '@/civs';
 import { useSettings } from '@/state/settings';
-import { moveList, nearAndFar, useGame } from '@/state/store';
+import { moveList, nearAndFar, previewArmies, useGame } from '@/state/store';
 import { flagged, newClocks, runClock, timeLeft, type ClockState } from './clock';
 import { MIN_THINK_MS, searchFor, type Level } from './levels';
 import { createEngine, type Engine } from './uci';
@@ -176,7 +176,10 @@ export const useComputer = create<ComputerState>((set, get) => {
       void useGame
         .getState()
         .sync([])
-        .then(() => useGame.getState().newGame());
+        .then(() => {
+          useGame.getState().newGame();
+          previewArmies(); // the lobby shows the armies picked there again, not the computer's
+        });
     },
 
     resign() {
