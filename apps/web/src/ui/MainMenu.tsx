@@ -227,7 +227,7 @@ function ModeCard(props: { icon: ReactNode; title: string; description: string; 
       whileHover={{ y: -3 }}
       whileTap={{ scale: 0.98 }}
       onClick={props.onClick}
-      className="group flex w-full items-center gap-4 rounded-lg border border-gold/15 bg-surface/85 p-4 text-left shadow-card backdrop-blur-md transition-colors duration-150 hover:border-gold/45 hover:bg-surface-2/90 md:h-full md:flex-col md:items-start lg:flex-row lg:items-center"
+      className="group flex w-full items-center gap-4 rounded-lg border border-gold/15 bg-surface/95 p-4 text-left shadow-card transition-colors duration-150 hover:border-gold/45 hover:bg-surface-2/95 md:h-full md:flex-col md:items-start lg:flex-row lg:items-center"
     >
       <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-md bg-emerald-deep text-emerald-bright ring-1 ring-emerald/40 transition-colors group-hover:text-gold-light">
         {props.icon}

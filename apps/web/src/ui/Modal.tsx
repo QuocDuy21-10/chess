@@ -33,7 +33,7 @@ export function Modal(props: { label: string; onCancel: () => void; sheet?: bool
       onClick={(event) => {
         if (props.sheet && event.target === event.currentTarget) props.onCancel();
       }}
-      className={`overflow-visible bg-transparent p-0 text-ivory backdrop:bg-ink/70 backdrop:backdrop-blur-sm ${
+      className={`overflow-visible bg-transparent p-0 text-ivory backdrop:bg-ink/80 ${
         props.sheet ? 'mx-0 mt-auto mb-0 w-full max-w-none' : 'm-auto w-[min(calc(100%-2rem),28rem)]'
       }`}
     >
