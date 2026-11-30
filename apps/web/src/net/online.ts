@@ -4,7 +4,7 @@ import type { Color } from 'chess.js';
 import { io, type Socket } from 'socket.io-client';
 import { create } from 'zustand';
 import { useSettings } from '@/state/settings';
-import { useGame } from '@/state/store';
+import { previewArmies, useGame } from '@/state/store';
 import { useAccount } from './account';
 import { serverUrl } from './server';
 
@@ -71,7 +71,10 @@ export const useOnline = create<OnlineState>((set, get) => {
     void useGame
       .getState()
       .sync([])
-      .then(() => useGame.getState().newGame());
+      .then(() => {
+        useGame.getState().newGame();
+        previewArmies(); // the lobby shows the armies picked there again, not this room's
+      });
     // Signed out, an invite link keeps its ?room= so the sign-in can come back to it.
     if (error !== 'signed-out') history.replaceState(null, '', location.pathname);
     set({ ...idle, error });

@@ -1,3 +1,4 @@
+import type { CivId } from '@chess/shared/civs';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { useSettings } from '@/state/settings';
 import { useGame } from '@/state/store';
@@ -201,4 +202,15 @@ test('resigning hands the game to the computer and stops the clocks', async () =
 test('resigning does nothing outside a game against the computer', () => {
   computer().resign();
   expect(game().result).toBeNull();
+});
+
+test('stopping brings the lobby back to the armies picked there', async () => {
+  useSettings.setState({ civ: 'medieval', otherCiv: 'medieval' });
+  const { engine } = fakeEngine();
+  await computer().start(engine);
+  useGame.setState({ armies: { w: 'x' as CivId, b: 'y' as CivId } }); // as if the computer had drawn others
+  const id = game().gameId;
+  computer().stop();
+  await until(() => game().gameId !== id);
+  expect(game().armies).toEqual({ w: 'medieval', b: 'medieval' });
 });

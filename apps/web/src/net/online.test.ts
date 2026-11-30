@@ -258,3 +258,12 @@ test('a sixth tab of one account is told it has too many', async () => {
   expect(online()).toMatchObject({ status: 'off', error: 'too-many-tabs' });
   for (const tab of tabs) tab.disconnect();
 });
+
+test('leaving brings the lobby back to the armies picked there', async () => {
+  await startGame();
+  useGame.setState({ armies: { w: 'x' as CivId, b: 'y' as CivId } }); // as if the opponent had picked others
+  const id = game().gameId;
+  online().leave();
+  await until(() => game().gameId !== id);
+  expect(game().armies).toEqual({ w: 'medieval', b: 'medieval' });
+});

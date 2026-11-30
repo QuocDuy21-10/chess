@@ -7,7 +7,8 @@ import type { Piece, Point } from '@/game/types';
 import { useGame } from '@/state/store';
 import { actors, type ActorHandle } from './actors';
 import { Bishop } from './pieces/Bishop';
-import { GlbPiece, ModelBoundary } from './pieces/GlbPiece';
+import { GlbPiece } from './pieces/GlbPiece';
+import { ModelBoundary } from './pieces/ModelBoundary';
 import { King } from './pieces/King';
 import { Knight } from './pieces/Knight';
 import { Pawn } from './pieces/Pawn';
@@ -102,7 +103,7 @@ export function PieceActor({ piece }: { piece: Piece }) {
       }}
     >
       <group ref={model}>
-        <ModelBoundary fallback={built}>
+        <ModelBoundary resetKey={army.models[piece.type].url} fallback={built}>
           <Suspense fallback={built}>
             <GlbPiece model={army.models[piece.type]} height={army.height[piece.type]} ref={rig} color={color} />
           </Suspense>

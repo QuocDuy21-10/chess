@@ -20,5 +20,5 @@ test('two players on one device play to checkmate, and Undo reopens the game', a
   await expect(over).toBeHidden();
   await expect.poll(() => moveCount(page)).toBe(3);
   expect(engine, 'a two-player game never loads the engine').toEqual([]);
-  expect(failedModels, 'every piece model listed in scene/pieces/models.ts loads').toEqual([]);
+  expect(failedModels, 'every piece model listed in civs/index.ts loads').toEqual([]);
 });

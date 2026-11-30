@@ -51,9 +51,9 @@ export function CameraRig({ orbit }: { orbit: boolean }) {
       if (controls.current) controls.current.enabled = true;
     };
     setCameraRig({
-      async focus(a, b, ms = CAMERA.focusMs) {
+      async focus(a, b, ms = CAMERA.focusMs, lift = 0) {
         if (reducedMotion()) return;
-        const mid = new Vector3((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+        const mid = new Vector3((a.x + b.x) / 2, (a.y + b.y) / 2 + lift, (a.z + b.z) / 2);
         await glide(home.clone().lerp(mid, CAMERA.focusAmount), mid, ms);
       },
       async reset() {

@@ -3,6 +3,7 @@ import { gameResult, type Result } from '@chess/shared/result';
 import { Chess, type Color, type Move, type Square } from 'chess.js';
 import { create } from 'zustand';
 import { duck, fadeMusic, play } from '@/audio/audio';
+import { civ } from '@/civs';
 import { planMove } from '@/game/planMove';
 import { applyStep, matchesBoard, piecesFromBoard } from '@/game/position';
 import { squareToWorld } from '@/game/squares';
@@ -225,14 +226,17 @@ export const useGame = create<GameState>((set, get) => ({
 export const nearAndFar = (side: Color, near: CivId, far: CivId): Record<Color, CivId> =>
   side === 'w' ? { w: near, b: far } : { w: far, b: near };
 
-// In the lobby, before a local game has moved, the board previews the civilizations picked there.
-// A game in progress, against the computer or online, keeps the armies it started with.
-useSettings.subscribe((s) => {
+/** In the lobby, before a local game has moved, the board previews the civilizations picked there.
+ *  A game in progress, against the computer or online, keeps the armies it started with. */
+export function previewArmies() {
   const { mode, history, result, armies } = useGame.getState();
   if (mode !== 'local' || history.length > 0 || result) return;
-  const next = nearAndFar(s.side, s.civ, s.otherCiv);
+  const { side, civ: mine, otherCiv } = useSettings.getState();
+  const next = nearAndFar(side, mine, otherCiv);
   if (next.w !== armies.w || next.b !== armies.b) useGame.setState({ armies: next });
-});
+}
+
+useSettings.subscribe(() => previewArmies());
 
 const { getState: get, setState: set } = useGame;
 
@@ -251,11 +255,12 @@ async function animate(move: Move) {
     getPieces: () => get().pieces,
     setPieces: (pieces) => set({ pieces }),
     sound: play,
+    heightOf: (piece) => civ(get().armies[piece.color]).height[piece.type],
     camera: {
-      focus(a, b) {
+      focus(a, b, ms, lift) {
         set({ cinematic: true });
         duck(true);
-        return cameraRig.focus(a, b);
+        return cameraRig.focus(a, b, ms, lift);
       },
       reset() {
         set({ cinematic: false });
@@ -277,7 +282,7 @@ async function animate(move: Move) {
       // hold on the mated king before the result is announced
       const at = squareToWorld(king.square);
       set({ cinematic: true });
-      await cameraRig.focus(at, at, CAMERA.checkmateMs);
+      await cameraRig.focus(at, at, CAMERA.checkmateMs, civ(get().armies[king.color]).height.k / 2);
       set({ cinematic: false });
       void cameraRig.reset();
     }
