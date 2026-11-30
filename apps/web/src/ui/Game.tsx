@@ -4,7 +4,7 @@ import { AnimatePresence, LazyMotion, MotionConfig } from 'motion/react';
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { setMusic, setPaused } from '@/audio/audio';
-import { civ } from '@/civs';
+import { civ, CIV_IDS } from '@/civs';
 import { musicFor } from '@/civs/music';
 import { useComputer } from '@/engine/computer';
 import { useOnline } from '@/net/online';
@@ -67,10 +67,13 @@ export function Game() {
     );
   }, [screen, mode, seat, turn, white, black, mine]);
 
-  // An invite link names its room in the address. Opening it joins that room straight away.
+  // An invite link names its room in the address. With one civilization it joins straight away; with a choice,
+  // the online panel asks for the player's army first.
   useEffect(() => {
     const room = new URLSearchParams(window.location.search).get('room');
-    if (room) useOnline.getState().join(room);
+    if (!room) return;
+    if (CIV_IDS.length > 1) useOnline.setState({ invite: room });
+    else useOnline.getState().join(room);
   }, []);
 
   // Online, the server decides when the board shows: once both players are in the room.
