@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
+from mathutils import Vector  # noqa: E402
 
 import heroic  # noqa: E402
 
@@ -137,6 +138,30 @@ class Statue(unittest.TestCase):
         uv = statue.data.uv_layers.active.data
         self.assertEqual({heroic.swatch_at(*uv[p.loop_start].uv) for p in statue.data.polygons}, {heroic.CLAY})
         self.assertEqual({p.material_index for p in statue.data.polygons}, {0})
+
+
+class Pair(unittest.TestCase):
+    def test_a_pair_of_horses_is_one_rig_the_second_named_b(self):
+        body, rig = heroic.pair_horses(0.42)
+        self.assertEqual(sorted(b.name for b in rig.data.bones), sorted(heroic.QUADRUPED_BONES + heroic.TWIN))
+        for name in heroic.QUADRUPED_BONES:
+            parent, twin = rig.data.bones[name].parent, rig.data.bones[name + "B"].parent
+            self.assertEqual(twin.name if twin else None, parent.name + "B" if parent else None, name)
+        root, root_b = rig.data.bones["Root"].head_local, rig.data.bones["RootB"].head_local
+        self.assertAlmostEqual(root.x - root_b.x, 0.42, places=3)
+        self.assertAlmostEqual(root.x + root_b.x, 0.0, places=3)  # centred
+        self.assertEqual(body.parent, rig)
+        self.assertTrue({"FrontLeftUpper", "FrontLeftUpperB", "Head", "HeadB"} <= {g.name for g in body.vertex_groups})
+
+    def test_twin_brings_the_second_horse_into_step(self):
+        _, rig = heroic.pair_horses(0.42)
+        heroic.horse_rear(rig)
+        heroic.twin(rig)
+        for name in ("Head", "FrontLeftFoot", "BackRightLower", "Tail2"):
+            a, b = rig.pose.bones[name], rig.pose.bones[name + "B"]
+            for end in ("head", "tail"):
+                gap = getattr(a, end) - getattr(b, end) - Vector((0.42, 0, 0))
+                self.assertAlmostEqual(gap.length, 0, places=3, msg=f"{name} {end}")
 
 
 result = unittest.main(argv=["test_heroic"], exit=False).result

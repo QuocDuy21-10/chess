@@ -881,6 +881,47 @@ def horse_buckle(rig):
         hoof(rig, "Front" + side, dy=0.18)
 
 
+TWIN = [name + "B" for name in QUADRUPED_BONES]  # the right horse of a pair
+
+
+def pair_horses(gap, colour=WOOD):
+    """Two horses standing square side by side, `gap` apart centre to centre, as one armature and one mesh: the left
+    one (+x) with the usual bone names, the right one with TWIN's. Pose the left one with horse(), hoof(), trot() and
+    the rest, then call twin()."""
+    pair = []
+    for side in (1, -1):
+        body, rig = make_quadruped(HORSE, colour=colour)
+        move = Matrix.Translation((side * gap / 2, 0, 0))
+        body.data.transform(move)
+        rig.data.transform(move)
+        update()
+        reset(rig)
+        stand(rig)
+        make_rest(body, rig)
+        reset(rig)
+        pair.append((body, rig))
+    (body, rig), (body_b, rig_b) = pair
+    for bone in rig_b.data.bones:  # Blender renames body_b's vertex groups with them
+        bone.name += "B"
+    activate(rig)
+    rig_b.select_set(True)
+    bpy.ops.object.join()  # body_b now hangs from rig
+    join(body, [body_b])
+    for pb in rig.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+    reset(rig)
+    return body, rig
+
+
+def twin(rig):
+    """Puts the right horse of a pair in the left one's pose. Both have the same rest pose, so the same local
+    transforms move them in step."""
+    for name in QUADRUPED_BONES:
+        a, b = rig.pose.bones[name], rig.pose.bones[name + "B"]
+        b.location, b.rotation_quaternion = a.location.copy(), a.rotation_quaternion.copy()
+    update()
+
+
 def mount(rig, rider_rig, seat):
     """Joins a rider's armature into an animal's `rig`, the rider's hips hanging from the bone `seat`."""
     activate(rig)
@@ -1003,7 +1044,7 @@ def make_clips(rig, clips, animated, scaled=()):
             for bone in animated:
                 pb = rig.pose.bones[bone]
                 pb.keyframe_insert("rotation_quaternion", frame=frame, group=pb.name)
-                if bone in (H("Hips"), "Root", "Car"):
+                if bone in (H("Hips"), "Root", "RootB", "Car"):
                     pb.keyframe_insert("location", frame=frame, group=pb.name)
             for bone in scaled:
                 rig.pose.bones[bone].keyframe_insert("scale", frame=frame, group=bone)
