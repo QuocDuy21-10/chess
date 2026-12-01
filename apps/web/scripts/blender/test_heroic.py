@@ -36,7 +36,7 @@ class Swatches(unittest.TestCase):
     def test_the_chinese_swatches_follow_dai_viets(self):
         self.assertEqual(heroic.SWATCHES[heroic.TAN], "#c99367")  # the Đại Việt skin keeps its place
         self.assertEqual([heroic.CINNABAR, heroic.CLAY], [22, 26])
-        self.assertEqual(len(heroic.SWATCHES), 27)
+        self.assertEqual([heroic.FAIR, len(heroic.SWATCHES)], [27, 28])  # the Chinese skin
 
 
 class Shapes(unittest.TestCase):

@@ -131,8 +131,8 @@ def glaive(rig):
     return shape.build("Glaive", H("RightHand"))
 
 
-def armour(body, rig):
-    """Scale armour over the torso and upper arms: bronze rows with black lacquer between them."""
+def armour(body, rig, plate=E.BRONZE, lacing=E.BLACK_LACQUER):
+    """Scale armour over the torso and upper arms: rows of `plate` with `lacing` between them."""
     hips = pbone(rig, "Hips").head.z
     neck = pbone(rig, "Neck").head.z
 
@@ -147,7 +147,7 @@ def armour(body, rig):
             bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=(0, 0, z), plane_no=UP)
     bm.to_mesh(shell.data)
     bm.free()
-    swatches = [E.BLACK_LACQUER if p.center.z * ROWS % 1 < GAP else E.BRONZE for p in shell.data.polygons]
+    swatches = [lacing if p.center.z * ROWS % 1 < GAP else plate for p in shell.data.polygons]
     E.set_uvs(shell, lambda p: swatches[p.index])
     return shell
 

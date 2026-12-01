@@ -29,11 +29,11 @@ SWATCHES = ["#8a5a3b", "#1b1410", "#120d0a", "#ece4d0", "#ff00ff", "#d9c7a3", "#
             # Đại Việt: red lacquer, black lacquer, brown robe, celadon, elephant grey, ivory, rattan, imperial yellow
             "#9e1c1c", "#24140e", "#6e4a2f", "#9fb89a", "#7d7a76", "#efe6cf", "#b8955a", "#e3c04a",
             "#c99367",  # the Đại Việt skin
-            # China, the terracotta army's paint: cinnabar, malachite, Han purple, jade white, and the bare clay
-            "#c8412f", "#3f8f5f", "#5a4a8a", "#dfe6d8", "#a86b4a"]
+            # China, the terracotta army's paint: cinnabar, malachite, Han purple, jade white, the bare clay, the skin
+            "#c8412f", "#3f8f5f", "#5a4a8a", "#dfe6d8", "#a86b4a", "#dcae86"]
 SKIN, HAIR, EYE, LINEN, TEAM, HIDE, WOOD, BRONZE, GOLD, LAPIS, OCHRE, LEOPARD, BLACK = range(13)
 LACQUER, BLACK_LACQUER, ROBE, CELADON, GREY, IVORY, RATTAN, IMPERIAL, TAN = range(13, 22)
-CINNABAR, MALACHITE, HAN_PURPLE, JADE, CLAY = range(22, 27)
+CINNABAR, MALACHITE, HAN_PURPLE, JADE, CLAY, FAIR = range(22, 28)
 
 FORWARD, UP, LEFT = Vector((0, -1, 0)), Vector((0, 0, 1)), Vector((1, 0, 0))  # Blender -Y is glTF +Z: the front
 EFFECT = "Effect"  # the bone of a light effect, shrunk to nothing except while a clip scales it up
