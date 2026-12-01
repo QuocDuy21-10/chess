@@ -144,4 +144,5 @@ def build():
     return body, rig, CLIPS, E.HUMAN_ANIMATED, ()
 
 
-E.main(build)
+if __name__ == "__main__":  # Blender runs a --python script as __main__; build_daiviet_pawn.py imports the poses
+    E.main(build)

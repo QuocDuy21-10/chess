@@ -25,8 +25,11 @@ DECIMATE = float(os.environ.get("DECIMATE", "0.35"))
 
 # Palette swatches (sRGB). Index -> 8x8 block in a 64x64 texture.
 SWATCHES = ["#8a5a3b", "#1b1410", "#120d0a", "#ece4d0", "#ff00ff", "#d9c7a3", "#6b4a2b", "#b07a3a",
-            "#d4a017", "#1f4e9c", "#a4442a", "#c8a050", "#141414"]
+            "#d4a017", "#1f4e9c", "#a4442a", "#c8a050", "#141414",
+            # Đại Việt: red lacquer, black lacquer, brown robe, celadon, elephant grey, ivory, rattan, imperial yellow
+            "#9e1c1c", "#24140e", "#6e4a2f", "#9fb89a", "#7d7a76", "#efe6cf", "#b8955a", "#e3c04a"]
 SKIN, HAIR, EYE, LINEN, TEAM, HIDE, WOOD, BRONZE, GOLD, LAPIS, OCHRE, LEOPARD, BLACK = range(13)
+LACQUER, BLACK_LACQUER, ROBE, CELADON, GREY, IVORY, RATTAN, IMPERIAL = range(13, 21)
 
 FORWARD, UP, LEFT = Vector((0, -1, 0)), Vector((0, 0, 1)), Vector((1, 0, 0))  # Blender -Y is glTF +Z: the front
 EFFECT = "Effect"  # the bone of a light effect, shrunk to nothing except while a clip scales it up
