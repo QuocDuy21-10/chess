@@ -1,6 +1,6 @@
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { useImperativeHandle, useMemo, useRef } from 'react';
 import {
   AnimationMixer,
   Box3,
@@ -114,7 +114,8 @@ export function GlbPiece({ model: entry, height, color, ref }: PieceModelProps &
   }, [gltf.scene, color]);
 
   const anim = useMemo(() => animate(model, gltf.animations, entry.clips), [model, gltf.animations, entry.clips]);
-  useEffect(() => () => anim?.mixer.uncacheRoot(model), [anim, model]);
+  // No cleanup: the mixer goes when its model does. Uncaching in an effect stopped the clips for good whenever React
+  // ran the cleanup but kept the model (a development build does).
 
   const posed = useRef(false); // true while the actor holds a clip at a time; otherwise the idle clip plays
 
