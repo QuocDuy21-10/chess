@@ -31,7 +31,12 @@ class Swatches(unittest.TestCase):
     def test_the_dai_viet_swatches_follow_egypts(self):
         self.assertEqual(heroic.SWATCHES[heroic.BLACK], "#141414")  # Egypt's last swatch keeps its place
         self.assertEqual([heroic.LACQUER, heroic.IMPERIAL], [13, 20])
-        self.assertEqual([heroic.TAN, len(heroic.SWATCHES)], [21, 22])  # the Đại Việt skin
+        self.assertEqual(heroic.TAN, 21)  # the Đại Việt skin
+
+    def test_the_chinese_swatches_follow_dai_viets(self):
+        self.assertEqual(heroic.SWATCHES[heroic.TAN], "#c99367")  # the Đại Việt skin keeps its place
+        self.assertEqual([heroic.CINNABAR, heroic.CLAY], [22, 26])
+        self.assertEqual(len(heroic.SWATCHES), 27)
 
 
 class Shapes(unittest.TestCase):
@@ -115,6 +120,23 @@ class Mount(unittest.TestCase):
         heroic.activate(rider, "OBJECT")
         heroic.mount(rig, rider, "Spine2")
         self.assertEqual(rig.data.bones[heroic.H("Hips")].parent.name, "Spine2")
+
+
+class Statue(unittest.TestCase):
+    def test_a_statue_is_one_still_swatch_with_few_triangles(self):
+        shape = heroic.Shape()
+        shape.ball((0, 0, 1), (0.3, 0.3, 1.0), heroic.TEAM, segments=64, rings=32)
+        shape.box((0, 0, 0), (0.5, 0.5, 0.1), heroic.GOLD)
+        body = shape.build("Body", "Root")
+        before = heroic.tri_count(body)
+        statue = heroic.statue(body, heroic.CLAY, 800)
+        self.assertLessEqual(heroic.tri_count(statue), 800)
+        self.assertEqual(heroic.tri_count(body), before)  # the piece itself is untouched
+        self.assertIsNone(statue.parent)
+        self.assertEqual([len(statue.modifiers), len(statue.vertex_groups)], [0, 0])
+        uv = statue.data.uv_layers.active.data
+        self.assertEqual({heroic.swatch_at(*uv[p.loop_start].uv) for p in statue.data.polygons}, {heroic.CLAY})
+        self.assertEqual({p.material_index for p in statue.data.polygons}, {0})
 
 
 result = unittest.main(argv=["test_heroic"], exit=False).result
