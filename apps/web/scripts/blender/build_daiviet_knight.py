@@ -32,7 +32,7 @@ def bone(rig, name):
 # ---------------------------------------------------------------- the horse's trappings
 
 
-def mane(rig):
+def mane(rig, ears=E.HIDE):
     neck, head = rig.data.bones["Neck"], rig.data.bones["Head"]
     shape = E.Shape()
     along = neck.tail_local - neck.head_local
@@ -52,7 +52,7 @@ def mane(rig):
         up.negate()
     for s in (-1, 1):
         ear = brow + up * 0.07 + Vector((s * 0.052, 0, 0))
-        skull.cone(ear, ear + up * 0.12 - face * 0.02 + Vector((s * 0.025, 0, 0)), 0.028, 0.003, E.HIDE, 6, squash=0.6)
+        skull.cone(ear, ear + up * 0.12 - face * 0.02 + Vector((s * 0.025, 0, 0)), 0.028, 0.003, ears, 6, squash=0.6)
         skull.ball(brow + face * 0.1 + up * 0.035 + Vector((s * 0.073, 0, 0)), (0.014, 0.018, 0.018), E.BLACK, 8, 5)
         skull.ball(nose + Vector((s * 0.025, 0, 0)) + up * 0.012, (0.012, 0.014, 0.014), E.BLACK, 6, 4)
     for t, r in ((0.2, 0.09), (0.72, 0.062)):  # a lacquered headstall
@@ -131,8 +131,8 @@ def glaive(rig):
     return shape.build("Glaive", H("RightHand"))
 
 
-def armour(body, rig):
-    """Scale armour over the torso and upper arms: bronze rows with black lacquer between them."""
+def armour(body, rig, plate=E.BRONZE, lacing=E.BLACK_LACQUER):
+    """Scale armour over the torso and upper arms: rows of `plate` with `lacing` between them."""
     hips = pbone(rig, "Hips").head.z
     neck = pbone(rig, "Neck").head.z
 
@@ -147,7 +147,7 @@ def armour(body, rig):
             bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=(0, 0, z), plane_no=UP)
     bm.to_mesh(shell.data)
     bm.free()
-    swatches = [E.BLACK_LACQUER if p.center.z * ROWS % 1 < GAP else E.BRONZE for p in shell.data.polygons]
+    swatches = [lacing if p.center.z * ROWS % 1 < GAP else plate for p in shell.data.polygons]
     E.set_uvs(shell, lambda p: swatches[p.index])
     return shell
 

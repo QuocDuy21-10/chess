@@ -1,5 +1,5 @@
 """
-What every realistic civilization's builds share (build_egypt_*.py, build_daiviet_*.py): a flat-swatch palette, an
+What every realistic civilization's builds share (build_egypt_*.py, build_daiviet_*.py, build_china_*.py): a flat-swatch palette, an
 MPFB 2 human, posing helpers, simple mesh shapes, four-legged rigs (the horse among them), mounting a rider, and the
 export of the five clips idle / walk / attack / hit / die (attack strikes at 0.6 of its length).
 
@@ -28,9 +28,12 @@ SWATCHES = ["#8a5a3b", "#1b1410", "#120d0a", "#ece4d0", "#ff00ff", "#d9c7a3", "#
             "#d4a017", "#1f4e9c", "#a4442a", "#c8a050", "#141414",
             # Đại Việt: red lacquer, black lacquer, brown robe, celadon, elephant grey, ivory, rattan, imperial yellow
             "#9e1c1c", "#24140e", "#6e4a2f", "#9fb89a", "#7d7a76", "#efe6cf", "#b8955a", "#e3c04a",
-            "#c99367"]  # the Đại Việt skin
+            "#c99367",  # the Đại Việt skin
+            # China, the terracotta army's paint: cinnabar, malachite, Han purple, jade white, the bare clay, the skin
+            "#c8412f", "#3f8f5f", "#5a4a8a", "#dfe6d8", "#a86b4a", "#dcae86"]
 SKIN, HAIR, EYE, LINEN, TEAM, HIDE, WOOD, BRONZE, GOLD, LAPIS, OCHRE, LEOPARD, BLACK = range(13)
 LACQUER, BLACK_LACQUER, ROBE, CELADON, GREY, IVORY, RATTAN, IMPERIAL, TAN = range(13, 22)
+CINNABAR, MALACHITE, HAN_PURPLE, JADE, CLAY, FAIR = range(22, 28)
 
 FORWARD, UP, LEFT = Vector((0, -1, 0)), Vector((0, 0, 1)), Vector((1, 0, 0))  # Blender -Y is glTF +Z: the front
 EFFECT = "Effect"  # the bone of a light effect, shrunk to nothing except while a clip scales it up
@@ -287,6 +290,13 @@ def finish_body(body, skin=SKIN):
         if group.name not in bones:
             body.vertex_groups.remove(group)
     return sorted(eye_verts)
+
+
+def human(macro, race, skin):
+    """An MPFB 2 human of the given race mix ({"african", "asian", "caucasian"} weights) and skin swatch, thinned for
+    the board. Returns (body, rig, eye vertex indices)."""
+    body, rig = make_human({**macro, "race": race})
+    return body, rig, finish_body(body, skin)
 
 
 def head_box(body, eye_verts):
@@ -871,6 +881,47 @@ def horse_buckle(rig):
         hoof(rig, "Front" + side, dy=0.18)
 
 
+TWIN = [name + "B" for name in QUADRUPED_BONES]  # the right horse of a pair
+
+
+def pair_horses(gap, colour=WOOD):
+    """Two horses standing square side by side, `gap` apart centre to centre, as one armature and one mesh: the left
+    one (+x) with the usual bone names, the right one with TWIN's. Pose the left one with horse(), hoof(), trot() and
+    the rest, then call twin()."""
+    pair = []
+    for side in (1, -1):
+        body, rig = make_quadruped(HORSE, colour=colour)
+        move = Matrix.Translation((side * gap / 2, 0, 0))
+        body.data.transform(move)
+        rig.data.transform(move)
+        update()
+        reset(rig)
+        stand(rig)
+        make_rest(body, rig)
+        reset(rig)
+        pair.append((body, rig))
+    (body, rig), (body_b, rig_b) = pair
+    for bone in rig_b.data.bones:  # Blender renames body_b's vertex groups with them
+        bone.name += "B"
+    activate(rig)
+    rig_b.select_set(True)
+    bpy.ops.object.join()  # body_b now hangs from rig
+    join(body, [body_b])
+    for pb in rig.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+    reset(rig)
+    return body, rig
+
+
+def twin(rig):
+    """Puts the right horse of a pair in the left one's pose. Both have the same rest pose, so the same local
+    transforms move them in step."""
+    for name in QUADRUPED_BONES:
+        a, b = rig.pose.bones[name], rig.pose.bones[name + "B"]
+        b.location, b.rotation_quaternion = a.location.copy(), a.rotation_quaternion.copy()
+    update()
+
+
 def mount(rig, rider_rig, seat):
     """Joins a rider's armature into an animal's `rig`, the rider's hips hanging from the bone `seat`."""
     activate(rig)
@@ -993,7 +1044,7 @@ def make_clips(rig, clips, animated, scaled=()):
             for bone in animated:
                 pb = rig.pose.bones[bone]
                 pb.keyframe_insert("rotation_quaternion", frame=frame, group=pb.name)
-                if bone in (H("Hips"), "Root", "Car"):
+                if bone in (H("Hips"), "Root", "RootB", "Car"):
                     pb.keyframe_insert("location", frame=frame, group=pb.name)
             for bone in scaled:
                 rig.pose.bones[bone].keyframe_insert("scale", frame=frame, group=bone)
@@ -1035,6 +1086,25 @@ def tri_count(obj):
     return sum(len(p.vertices) - 2 for p in obj.data.polygons)
 
 
+def statue(body, swatch, max_tris):
+    """A still copy of `body` in its rest shape, for a piece's double standing in the courtyard: no rig, no clips, no
+    team colour, one swatch, at most `max_tris` triangles (the build stops if decimating cannot get there)."""
+    obj = bpy.data.objects.new(body.name + "Statue", body.data.copy())
+    bpy.context.scene.collection.objects.link(obj)
+    obj.vertex_groups.clear()  # the groups' names live on the mesh, so the copy came with them
+    tris = tri_count(obj)
+    if tris > max_tris:
+        dec = obj.modifiers.new("Decimate", "DECIMATE")
+        dec.ratio = max_tris / tris * 0.97
+        apply_modifier(obj, dec.name)
+    if tri_count(obj) > max_tris:
+        sys.exit(f"the statue has {tri_count(obj)} triangles, more than {max_tris}")
+    set_uvs(obj, lambda p: swatch)  # after decimating, which blends UVs
+    for p in obj.data.polygons:
+        p.material_index = 0
+    return obj
+
+
 def render(path, body, yaw_deg=0.0, action=None, frame=1, rig=None):
     scene = bpy.context.scene
     if rig is not None:
@@ -1065,6 +1135,16 @@ def export(path):
                               export_optimize_animation_size=True, export_def_bones=True)
 
 
+def export_selected(obj, path):
+    """One object alone as a binary glTF, with no skin and no animation."""
+    for other in bpy.context.selected_objects:
+        other.select_set(False)
+    obj.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
+                              export_animations=False, export_skins=False)
+    print("BUILD exported", path, os.path.getsize(path))
+
+
 def renders(folder, body, rig, actions, clips):
     def at(clip, t):
         return round(1 + t * clips[clip][0] * FPS)
@@ -1082,7 +1162,8 @@ def renders(folder, body, rig, actions, clips):
 
 
 def main(build):
-    """Builds one piece: build() -> (body, rig, clips, animated, scaled). Arguments after "--": out.glb [renders]."""
+    """Builds one piece: build() -> (body, rig, clips, animated, scaled). Arguments after "--": out.glb [renders].
+    Returns the piece's body."""
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = os.path.abspath(args[0]) if args else None
     folder = os.path.abspath(args[1]) if len(args) > 1 else None
@@ -1105,3 +1186,4 @@ def main(build):
         print("BUILD lowest point,", name, round(lowest(body, rig, actions[name], end), 3))
     if folder:
         renders(folder, body, rig, actions, clips)
+    return body

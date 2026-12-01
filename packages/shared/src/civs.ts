@@ -2,7 +2,7 @@
 // A civilization joins CIV_IDS in the same pull request as its models, music and courtyard half,
 // so every id listed here works.
 
-export const CIV_IDS = ['medieval', 'egypt', 'daiviet'] as const;
+export const CIV_IDS = ['medieval', 'egypt', 'daiviet', 'china'] as const;
 export type CivId = (typeof CIV_IDS)[number];
 export const DEFAULT_CIV: CivId = 'medieval';
 

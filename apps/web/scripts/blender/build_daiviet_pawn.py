@@ -20,8 +20,7 @@ from heroic import H, UP, pbone  # noqa: E402
 
 def human(macro):
     """A Đại Việt figure: an MPFB 2 human with mostly Asian features and the Đại Việt skin. Returns (body, rig, eyes)."""
-    body, rig = E.make_human({**macro, "race": {"african": 0.0, "asian": 0.9, "caucasian": 0.1}})
-    return body, rig, E.finish_body(body, E.TAN)
+    return E.human(macro, {"african": 0.0, "asian": 0.9, "caucasian": 0.1}, E.TAN)
 
 
 def head_wrap(body, box):

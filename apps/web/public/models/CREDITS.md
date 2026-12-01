@@ -47,3 +47,16 @@ rigs and all the clips are made by these scripts. Blender 5.3 with the MPFB exte
 npm run daiviet <piece>
 npm run models -- assets-src/daiviet/<piece>.glb public/models/daiviet/<piece>-<n>.glb
 ```
+
+## `china/`: Qin–Han China
+
+`china/{pawn,knight,bishop,rook,queen,king}-1.glb` are built by `scripts/blender/build_china_<piece>.py` on
+`scripts/blender/heroic.py`; `china/statue-1.glb`, the pawn standing in bare clay for the courtyard's terracotta
+ranks, is written by the pawn's build. The human bodies come from MPFB 2 (MakeHuman for Blender, whose exported
+characters are CC0: https://static.makehumancommunity.org/about/license.html). Every other mesh, the horses' rigs and
+all the clips are made by these scripts. Blender 5.3 with the MPFB extension; from `apps/web`:
+
+```bash
+npm run china <piece>
+npm run models -- assets-src/china/<piece>.glb public/models/china/<piece>-<n>.glb
+```

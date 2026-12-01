@@ -8,6 +8,7 @@ import type { PieceSymbol } from 'chess.js';
 import { MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { expect, test } from 'vitest';
+import { STATUE } from '../scene/courtyardLayout';
 import { CIVS, civ, pickOpponent, type PieceModel } from './index';
 
 // scripts/caddy-headers.ts caches /models/* as immutable for a year, so a changed model gets a new name:
@@ -65,7 +66,8 @@ test('every listed model is on disk under its versioned name, and every model on
     expect(url).toMatch(new RegExp(`^${folder(id)}${NAMES[type]}-\\d+\\.glb$`));
     expect(existsSync(PUBLIC + url), url).toBe(true);
   }
-  expect([...onDisk].sort()).toEqual(listed.map(({ url }) => url.slice('/models/'.length)).sort());
+  const scenery = [STATUE.slice('/models/'.length)]; // drawn by a courtyard half, not a piece: no clips or team colour
+  expect([...onDisk].sort()).toEqual([...listed.map(({ url }) => url.slice('/models/'.length)), ...scenery].sort());
 });
 
 test('models stay small: 600 KB each, 3.5 MB per civilization (a game loads two)', () => {
@@ -74,6 +76,10 @@ test('models stay small: 600 KB each, 3.5 MB per civilization (a game loads two)
     sizes.forEach((size) => expect(size, id).toBeLessThanOrEqual(600 * KB));
     expect(sizes.reduce((sum, size) => sum + size, 0), id).toBeLessThanOrEqual(3.5 * KB * KB);
   }
+});
+
+test('the terracotta statue stays small too', () => {
+  expect(statSync(PUBLIC + STATUE).size).toBeLessThanOrEqual(600 * KB);
 });
 
 test('every listed clip is an animation in its file', () => {

@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
-import { DAIS_HALF, farView, flagstones, karstView, ownHalf, random, ring, WALL_INNER } from './courtyardLayout';
+import {
+  DAIS_HALF, farView, flagstones, greatWallView, karstView, ownHalf, random, ring, terracottaRanks, WALL_INNER,
+} from './courtyardLayout';
 import { COURTYARD } from './theme';
 
 test('random is the same sequence for the same seed, in [0, 1)', () => {
@@ -65,4 +67,38 @@ test('the karst view lies beyond the wall on its own side, its peaks apart, the 
     for (const b of peaks.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(a.radius + b.radius);
     expect(Math.hypot(a.x - tower.x, a.z - tower.z)).toBeGreaterThan(a.radius + 1.5);
   }
+});
+
+test('the terracotta ranks flank the dais on their own half, facing the enemy, the same on every load', () => {
+  const ranks = terracottaRanks();
+  expect(terracottaRanks()).toEqual(ranks);
+  expect(ranks).toHaveLength(28);
+  for (const { x, z, angle } of ranks) {
+    expect(z, 'clear of the seam').toBeGreaterThan(0.5);
+    expect(Math.abs(x) - 0.3, 'off the dais').toBeGreaterThanOrEqual(DAIS_HALF);
+    expect(Math.hypot(Math.abs(x) + 0.3, z + 0.3), 'inside the gallery').toBeLessThanOrEqual(COURTYARD.wallRadius - 2.2);
+    expect(angle).toBeCloseTo(Math.PI); // the half is authored for +z, so the enemy is at -z
+  }
+  for (const [i, a] of ranks.entries()) {
+    // the files are exactly 0.8 apart, which floating point puts a hair under
+    for (const b of ranks.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(0.8 - 1e-9);
+  }
+});
+
+test('the Great Wall runs beyond the wall on its own side, its segments joined, over the hills', () => {
+  const { hills, wall, towers } = greatWallView();
+  expect(greatWallView()).toEqual({ hills, wall, towers });
+  for (const { x, z } of [...hills, ...wall]) {
+    expect(z).toBeGreaterThan(COURTYARD.wallRadius + 2);
+    expect(Math.hypot(x, z)).toBeLessThan(70); // inside the shared earth (radius 80), before the fog closes
+  }
+  for (const [i, b] of wall.slice(1).entries()) {
+    const step = Math.hypot(b.x - wall[i].x, b.z - wall[i].z);
+    expect(step).toBeGreaterThan(3);
+    expect(step).toBeLessThan(6);
+  }
+  expect(wall.every(({ y }) => y >= 0)).toBe(true);
+  expect(wall.some(({ y }) => y > 1)).toBe(true); // it climbs the hills
+  expect(towers.length).toBeGreaterThanOrEqual(4);
+  expect(towers.every((i) => i >= 0 && i < wall.length)).toBe(true);
 });
