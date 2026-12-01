@@ -58,8 +58,9 @@ def sword(rig):
     return shape.build("Sword", H("RightHand"))
 
 
-def helmet(box):
-    """A bronze dome with a flared brim and a gold crest running over it."""
+def helmet(box, trim=E.GOLD, crest=True):
+    """A bronze dome with a flared brim and a short spike, a band of `trim` at the brow and, with `crest`, a ridge of it
+    running over the top. The knight wears it plain (build_daiviet_knight.py)."""
     eyes, top, half, front, mid, back = (box[k] for k in ("eyes", "top", "half", "front", "mid", "back"))
     rx, ry = half + 0.014, (back - front) * 0.52 + 0.012
     brow, crown = eyes.z + 0.045, top + 0.045
@@ -78,13 +79,14 @@ def helmet(box):
         for s in range(24):
             shape.poly([low[s], low[(s + 1) % 24], high[(s + 1) % 24], high[s]], E.BRONZE)
     shape.poly(rows[-1], E.BRONZE)
-    shape.tube([*rows[1], rows[1][0]], 0.011, E.GOLD, 5)
-    arc = [Vector((0, centre.y - math.cos(a) * ry * 1.06, brow + math.sin(a) * (crown - brow) * 1.05))
-           for a in [math.radians(d) for d in range(0, 181, 15)]]
-    shape.tube(arc, 0.014, E.GOLD, 6)
+    shape.tube([*rows[1], rows[1][0]], 0.011, trim, 5)
+    if crest:
+        arc = [Vector((0, centre.y - math.cos(a) * ry * 1.06, brow + math.sin(a) * (crown - brow) * 1.05))
+               for a in [math.radians(d) for d in range(0, 181, 15)]]
+        shape.tube(arc, 0.014, trim, 6)
     peak = Vector((0, centre.y, crown))
-    shape.cone(peak, peak + UP * 0.1, 0.022, 0.003, E.GOLD, 8)
-    shape.ball(peak + UP * 0.03, (0.027, 0.027, 0.027), E.GOLD, 8, 5)
+    shape.cone(peak, peak + UP * 0.1, 0.022, 0.003, trim, 8)
+    shape.ball(peak + UP * 0.03, (0.027, 0.027, 0.027), trim, 8, 5)
     return shape.build("Helmet", H("Head"))
 
 

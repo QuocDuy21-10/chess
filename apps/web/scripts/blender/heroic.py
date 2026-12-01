@@ -837,6 +837,40 @@ def stand(rig, drop=0.0):
         hoof(rig, leg, dy=0.03 if leg.startswith("Back") else -0.01)
 
 
+TROT = {"FrontLeft": 0.0, "BackRight": 0.0, "FrontRight": 0.5, "BackLeft": 0.5}  # the diagonal pairs move together
+STEP, LIFT = 0.34, 0.17
+
+
+def trot(rig, t):
+    """The horse at phase `t` (0..1) of its trot: body bobbing, each hoof on the floor or carried forward."""
+    bob = 0.022 * abs(math.sin(t * 2 * math.pi))
+    horse(rig, drop=0.015 - bob, neck=(0, -0.6, 0.8), tail=((0, 0.9, -0.4), (0, 0.8, -0.6)))
+    for leg, offset in TROT.items():
+        p = (t - offset) % 1.0
+        if p < 0.5:  # on the floor, sliding back under the body
+            dy, z, foot = STEP * (p / 0.5 - 0.5), ANKLE, (0.0, -0.3, -0.95)
+        else:  # lifted high, the hoof folded under, and carried forward
+            q = (p - 0.5) / 0.5
+            lift = math.sin(math.pi * q)
+            dy, z, foot = STEP * (0.5 - q), ANKLE + LIFT * lift, (0.0, -0.3 + 0.9 * lift, -0.95 + 0.5 * lift)
+        hoof(rig, leg, dy=dy, z=z, foot=foot)
+
+
+def horse_rear(rig):
+    horse(rig, drop=0.05, pitch=27, neck=(0, -0.2, 0.98), head=(0, -0.9, -0.4))
+    hoof(rig, "BackLeft", dy=-0.08)
+    hoof(rig, "BackRight", dy=0.02)
+    hoof(rig, "FrontLeft", dy=-0.22, z=0.6, foot=(0, 0.4, -0.9))
+    hoof(rig, "FrontRight", dy=-0.1, z=0.5, foot=(0, 0.4, -0.9))
+
+
+def horse_buckle(rig):
+    horse(rig, drop=0.14, pitch=-12, neck=(0, -0.7, 0.7), head=(0, -0.6, -0.8))
+    for side in ("Left", "Right"):
+        hoof(rig, "Back" + side, dy=0.03)
+        hoof(rig, "Front" + side, dy=0.18)
+
+
 def mount(rig, rider_rig, seat):
     """Joins a rider's armature into an animal's `rig`, the rider's hips hanging from the bone `seat`."""
     activate(rig)

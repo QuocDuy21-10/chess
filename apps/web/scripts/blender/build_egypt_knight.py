@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mathutils import Matrix, Quaternion, Vector  # noqa: E402
 
 import heroic as E  # noqa: E402
-from heroic import ANKLE, H, HORSE, LEFT, UP, aim, hoof, horse, pbone, point_prop, shift, stand, turn  # noqa: E402
+from heroic import H, HORSE, LEFT, UP, aim, hoof, horse, pbone, point_prop, shift, stand, turn  # noqa: E402
 
 HORSE_AHEAD = Vector((0, -0.62, 0))  # the horse stands this far before the origin, the car behind
 AXLE_Y, WHEEL_R, WHEEL_X, FLOOR = 0.47, 0.3, 0.43, 0.38
@@ -259,23 +259,9 @@ def idle_breath(rig):
     shift(bone(rig, "Car"), (0, 0, 0.004))
 
 
-TROT = {"FrontLeft": 0.0, "BackRight": 0.0, "FrontRight": 0.5, "BackLeft": 0.5}  # the diagonal pairs move together
-STEP, LIFT = 0.34, 0.17
-
-
 def trotting(t):
     def pose(rig):
-        bob = 0.022 * abs(math.sin(t * 2 * math.pi))
-        horse(rig, drop=0.015 - bob, neck=(0, -0.6, 0.8), tail=((0, 0.9, -0.4), (0, 0.8, -0.6)))
-        for leg, offset in TROT.items():
-            p = (t - offset) % 1.0
-            if p < 0.5:  # on the floor, sliding back under the body
-                dy, z, foot = STEP * (p / 0.5 - 0.5), ANKLE, (0.0, -0.3, -0.95)
-            else:  # lifted high, the hoof folded under, and carried forward
-                q = (p - 0.5) / 0.5
-                lift = math.sin(math.pi * q)
-                dy, z, foot = STEP * (0.5 - q), ANKLE + LIFT * lift, (0.0, -0.3 + 0.9 * lift, -0.95 + 0.5 * lift)
-            hoof(rig, leg, dy=dy, z=z, foot=foot)
+        E.trot(rig, t)
         spin(rig, t)
         turn(pbone(rig, "Spine"), LEFT, 4)
     return pose
@@ -302,21 +288,14 @@ def loose(rig):
 
 
 def rear(rig):
-    horse(rig, drop=0.05, pitch=27, neck=(0, -0.2, 0.98), head=(0, -0.9, -0.4))
-    hoof(rig, "BackLeft", dy=-0.08)
-    hoof(rig, "BackRight", dy=0.02)
-    hoof(rig, "FrontLeft", dy=-0.22, z=0.6, foot=(0, 0.4, -0.9))
-    hoof(rig, "FrontRight", dy=-0.1, z=0.5, foot=(0, 0.4, -0.9))
+    E.horse_rear(rig)
     turn(pbone(rig, "Spine"), LEFT, -16)
     turn(pbone(rig, "Head"), LEFT, -10)
     aim(pbone(rig, "RightArm"), (-0.7, 0.2, -0.3))
 
 
 def buckle(rig):
-    horse(rig, drop=0.14, pitch=-12, neck=(0, -0.7, 0.7), head=(0, -0.6, -0.8))
-    for side in ("Left", "Right"):
-        hoof(rig, "Back" + side, dy=0.03)
-        hoof(rig, "Front" + side, dy=0.18)
+    E.horse_buckle(rig)
     turn(pbone(rig, "Spine"), LEFT, 14)
 
 
