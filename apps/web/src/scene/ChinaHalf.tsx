@@ -1,10 +1,11 @@
 import { useGLTF } from '@react-three/drei';
-import { Suspense, useLayoutEffect, useMemo, useRef } from 'react';
+import { Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Box3, DoubleSide, Object3D, type InstancedMesh, type Mesh } from 'three';
 import { Brazier } from './Brazier';
 import { greatWallView, noRaycast, ownHalf, ring, STATUE, terracottaRanks } from './courtyardLayout';
 import { Flagstones, Gallery, RingBoxes } from './halfParts';
 import { ModelBoundary } from './pieces/ModelBoundary';
+import { probeWebGL } from './renderer';
 import { COURTYARD, PALETTE, TEAM } from './theme';
 
 const { floorY, wallRadius: R, wallHeight: H, merlonHeight: M } = COURTYARD;
@@ -20,6 +21,7 @@ const dummy = new Object3D();
 
 /** The terracotta statues: one mesh drawn at every place in RANKS, standing on the floor. */
 function Statues() {
+  const [{ software }] = useState(probeWebGL);
   const { scene } = useGLTF(STATUE, false, true);
   const part = useMemo(() => {
     scene.updateMatrixWorld(true);
@@ -40,8 +42,11 @@ function Statues() {
     mesh.current.instanceMatrix.needsUpdate = true;
     mesh.current.computeBoundingSphere();
   }, [part]);
-  // dispose={null}: the geometry and material are the cached file's, shared with the other half
-  return <instancedMesh ref={mesh} args={[part.geometry, part.material, RANKS.length]} raycast={noRaycast} dispose={null} />;
+  // dispose={null}: the geometry and material are the cached file's, shared with the other half.
+  // Not drawn by a software renderer, where two Chinese halves' statues would halve the frame rate.
+  return (
+    <instancedMesh ref={mesh} args={[part.geometry, part.material, RANKS.length]} visible={!software} raycast={noRaycast} dispose={null} />
+  );
 }
 
 /** The Great Wall's segments, each a box from one point to the next, and its towers. */
