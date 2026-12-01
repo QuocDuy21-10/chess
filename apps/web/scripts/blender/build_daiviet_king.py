@@ -39,21 +39,21 @@ def guard(rig):
     E.curl_fingers(rig, "Left", angles=(45, 55, 45))
 
 
-def sword(rig):
-    """A straight sword: a blade 0.8 m long, gold guard and pommel."""
+def sword(rig, blade=E.LINEN, fittings=E.GOLD, length=0.8):
+    """A straight sword: a blade `length` long, `fittings` guard and pommel."""
     grip = E.grip_point(rig, "Right")
     guard_at = grip + BLADE * 0.085
     shape = E.Shape()
     shape.cone(grip - BLADE * 0.08, guard_at, 0.017, 0.017, E.LACQUER)
-    shape.ball(grip - BLADE * 0.1, (0.027, 0.027, 0.027), E.GOLD, 8, 5)
+    shape.ball(grip - BLADE * 0.1, (0.027, 0.027, 0.027), fittings, 8, 5)
     across = Vector((1, 0, 0)) - BLADE * BLADE.x
     across.normalize()
-    shape.cone(guard_at - across * 0.07, guard_at + across * 0.07, 0.016, 0.016, E.GOLD, 8)
+    shape.cone(guard_at - across * 0.07, guard_at + across * 0.07, 0.016, 0.016, fittings, 8)
     flat = BLADE.cross(across).normalized()
-    tip = guard_at + BLADE * 0.8
+    tip = guard_at + BLADE * length
     outline = [guard_at - across * 0.028, tip - BLADE * 0.08 - across * 0.022, tip,
                tip - BLADE * 0.08 + across * 0.022, guard_at + across * 0.028]
-    shape.slab([p + flat * 0.006 for p in outline], flat, 0.012, E.LINEN)
+    shape.slab([p + flat * 0.006 for p in outline], flat, 0.012, blade)
     return shape.build("Sword", H("RightHand"))
 
 
