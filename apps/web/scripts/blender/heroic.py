@@ -605,6 +605,7 @@ LEG_ENDS = [end + side for end in ("Front", "Back") for side in ("Left", "Right"
 LEGS = [leg + part for leg in LEG_ENDS for part in ("Upper", "Lower", "Foot")]
 TRUNK = ["Spine1", "Spine2", "Spine3", "Neck", "Head"]
 QUADRUPED_BONES = ["Root", *TRUNK, "Tail1", "Tail2", *LEGS]
+SNOUT = ["Snout1", "Snout2", "Snout3"]  # an elephant's trunk ("TRUNK" already names the body's chain)
 
 
 def quad_armature(spec):
@@ -631,6 +632,12 @@ def quad_armature(spec):
     bone("Head", chin, (chin[0], chin[1] - spec["head"], chin[2]), "Neck")
     bone("Tail1", (0, back, leg), (0, back + spec["tail"] / 2, leg - 0.12), "Spine1")
     bone("Tail2", (0, back + spec["tail"] / 2, leg - 0.12), (0, back + spec["tail"], leg - 0.2), "Tail1")
+    if "snout" in spec:  # hangs from the muzzle (the Head bone's tail), down and a little forward
+        nose, step = Vector((chin[0], chin[1] - spec["head"], chin[2])), spec["snout"][0] / 3
+        for i, name in enumerate(SNOUT):
+            a = nose + Vector((0, -0.25 * step * i, -step * i))
+            b = nose + Vector((0, -0.25 * step * (i + 1), -step * (i + 1)))
+            bone(name, a, b, SNOUT[i - 1] if i else "Head")
     for end, y, height, parent in (("Front", front + 0.04, fore, "Spine3"), ("Back", back - 0.03, leg, "Spine1")):
         top = leg + (0.02 if end == "Front" else 0.0)
         for side, x in (("Left", spec["chest"] * 0.4), ("Right", -spec["chest"] * 0.4)):
@@ -734,6 +741,15 @@ def _limbs(rig, spec, colour):
         if name == "Tail2" and not hair:
             shape.ball(b.tail_local, (0.045 * k, 0.045 * k, 0.045 * k), HAIR, 8, 5)
         parts.append(shape.build(name, name))
+    if "snout" in spec:  # radii in metres, not scaled by the chest
+        _, root, tip = spec["snout"]
+        radii = [root + (tip - root) * i / 3 for i in range(4)]
+        for i, name in enumerate(SNOUT):
+            b = rig.data.bones[name]
+            shape = Shape()
+            shape.cone(b.head_local, b.tail_local, radii[i], radii[i + 1], colour, 10, smooth=True)
+            shape.ball(b.head_local, (radii[i],) * 3, colour, 10, 6)
+            parts.append(shape.build(name, name))
     return parts
 
 

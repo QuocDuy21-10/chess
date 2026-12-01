@@ -65,6 +65,16 @@ class Quadruped(unittest.TestCase):
         heroic.reach(rig, "FrontLeft", target)
         self.assertLess((rig.pose.bones["FrontLeftLower"].tail - target).length, 0.005)
 
+    def test_a_snout_hangs_from_the_head_only_when_asked(self):
+        spec = {"length": 0.66, "leg": 0.46, "chest": 0.36, "neck": 0.22, "head": 0.2, "tail": 0.55}
+        _, plain = heroic.make_quadruped(spec)
+        self.assertEqual(sorted(b.name for b in plain.data.bones), sorted(heroic.QUADRUPED_BONES))
+        body, rig = heroic.make_quadruped({**spec, "snout": (0.45, 0.07, 0.03)})
+        chain = [rig.data.bones[n] for n in heroic.SNOUT]
+        self.assertEqual([b.parent.name for b in chain], ["Head", "Snout1", "Snout2"])
+        self.assertLess(chain[-1].tail_local.z, chain[0].head_local.z - 0.3)  # it hangs down
+        self.assertTrue(set(heroic.SNOUT) <= {g.name for g in body.vertex_groups})
+
 
 class Horse(unittest.TestCase):
     def test_a_horse_stands_square_on_its_hooves(self):
