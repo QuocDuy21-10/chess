@@ -42,7 +42,6 @@ def guard(rig):
 def sword(rig):
     """A straight sword: a blade 0.8 m long, gold guard and pommel."""
     grip = E.grip_point(rig, "Right")
-    side = BLADE.orthogonal().normalized()
     guard_at = grip + BLADE * 0.085
     shape = E.Shape()
     shape.cone(grip - BLADE * 0.08, guard_at, 0.017, 0.017, E.LACQUER)

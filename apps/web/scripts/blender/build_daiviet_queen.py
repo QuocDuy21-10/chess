@@ -15,7 +15,7 @@ from mathutils import Vector  # noqa: E402
 
 import heroic as E  # noqa: E402
 from build_daiviet_pawn import human  # noqa: E402
-from heroic import H, LEFT, UP, aim, pbone, point_prop, shift, turn  # noqa: E402
+from heroic import H, LEFT, UP, aim, pbone, point_prop, turn  # noqa: E402
 
 SLEEVED = ("LeftArm", "RightArm", "LeftForeArm", "RightForeArm")
 LEGS = ("LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg")
@@ -122,7 +122,6 @@ def robe(body, rig):
         end = E.apron(skirt, "SashEnd", waist - 0.03, waist - 0.03 - pbone(rig, "LeftLeg").head.z, 0.022, 0.032,
                       E.CELADON)
         for v in end.data.vertices:
-            drop = (waist - v.co.z) / waist
             v.co.x += s * 0.05
             v.co.y -= 0.028  # clear of the sash and of the skirt
         ends.append(end)
