@@ -3,6 +3,7 @@ import { expect, expectWebGL, test, typeMove, watch } from './fixtures.ts';
 
 const EGYPT = 'New Kingdom Egypt';
 const MEDIEVAL = 'Medieval Europe';
+const DAIVIET = 'Đại Việt (Trần)';
 
 /** Starts the page with these civilizations already picked, as a returning player would. */
 const pick = (page: Page, civ: string, otherCiv: string) =>
@@ -35,25 +36,41 @@ const recordPlays = (page: Page) =>
   });
 const plays = (page: Page) => page.evaluate(() => (window as unknown as { plays: string[] }).plays);
 
-test('two players pick different civilizations: both armies load', async ({ page }) => {
-  test.slow(); // two sets of models in a software-rendered scene
-  const seen = requests(page);
-  await page.goto('/');
-  await expectWebGL(page);
-  await page.getByRole('button', { name: 'Two players' }).click();
-  await page.getByRole('group', { name: 'Your army' }).getByRole('button', { name: EGYPT }).click();
-  await page.getByRole('group', { name: 'Other army' }).getByRole('button', { name: MEDIEVAL }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await typeMove(page, 'e4');
-  await expect.poll(() => new Set(seen.models).size, { timeout: 30_000 }).toBe(12);
-  expect(seen.failed).toEqual([]);
-  expect(new Set(seen.models.filter((path) => path.startsWith('/models/egypt/'))).size).toBe(6);
-});
+// the army, the other army, and the folders their models come from
+for (const [mine, theirs, ...folders] of [
+  [EGYPT, MEDIEVAL, '/models/egypt', '/models'],
+  [DAIVIET, EGYPT, '/models/daiviet', '/models/egypt'],
+]) {
+  test(`two players pick ${mine} and ${theirs}: both armies load`, async ({ page }) => {
+    test.slow(); // two sets of models in a software-rendered scene
+    const seen = requests(page);
+    await page.goto('/');
+    await expectWebGL(page);
+    await page.getByRole('button', { name: 'Two players' }).click();
+    await page.getByRole('group', { name: 'Your army' }).getByRole('button', { name: mine }).click();
+    await page.getByRole('group', { name: 'Other army' }).getByRole('button', { name: theirs }).click();
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await typeMove(page, 'e4');
+    // counted per army: the lobby may have fetched the default one before the pick
+    for (const folder of folders) {
+      const loaded = () => new Set(seen.models.filter((path) => path.slice(0, path.lastIndexOf('/')) === folder)).size;
+      await expect.poll(loaded, { message: folder, timeout: 30_000 }).toBe(6);
+    }
+    expect(seen.failed).toEqual([]);
+  });
+}
 
 test.describe('the courtyard, for review by eye', () => {
   test.use({ viewport: { width: 1800, height: 640 } }); // wide enough to see where the two halves meet, left and right
 
-  for (const [civ, otherCiv] of [['medieval', 'medieval'], ['egypt', 'medieval'], ['egypt', 'egypt']]) {
+  for (const [civ, otherCiv] of [
+    ['medieval', 'medieval'],
+    ['egypt', 'medieval'],
+    ['egypt', 'egypt'],
+    ['daiviet', 'medieval'],
+    ['daiviet', 'egypt'],
+    ['daiviet', 'daiviet'],
+  ]) {
     test(`${civ} against ${otherCiv} (screenshot)`, async ({ page }) => {
       await pick(page, civ, otherCiv);
       await page.goto('/');
@@ -65,6 +82,23 @@ test.describe('the courtyard, for review by eye', () => {
       await test.info().attach(`courtyard-${civ}-${otherCiv}.png`, { body: await page.screenshot(), contentType: 'image/png' });
     });
   }
+});
+
+test.describe('the lobby at phone width', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test('three civilizations fit the pickers (screenshot)', async ({ page }) => {
+    await page.goto('/');
+    await expectWebGL(page);
+    await page.getByRole('button', { name: 'Two players' }).click();
+    for (const group of ['Your army', 'Other army']) {
+      for (const name of [MEDIEVAL, EGYPT, DAIVIET]) {
+        await expect(page.getByRole('group', { name: group }).getByRole('button', { name })).toBeVisible();
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll').toBe(true);
+    await test.info().attach('lobby-phone.png', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+  });
 });
 
 test('two players hear both tracks, and moves never restart them', async ({ page }) => {
@@ -92,7 +126,8 @@ test('against the computer only the player’s track is downloaded', async ({ pa
   await page.getByRole('button', { name: 'Play the computer' }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await typeMove(page, 'e4');
-  await expect.poll(() => new Set(seen.models).size, { timeout: 30_000 }).toBe(12); // mine, and the computer's medieval one
+  // mine, and the computer's (Medieval or Đại Việt): a third set when that is not the one the lobby showed
+  await expect.poll(() => new Set(seen.models).size, { timeout: 30_000 }).toBeGreaterThanOrEqual(12);
   await expect.poll(() => new Set(seen.music).size).toBeGreaterThan(0);
   expect(new Set(seen.music)).toEqual(new Set(['/audio/music-egypt.mp3']));
 });
