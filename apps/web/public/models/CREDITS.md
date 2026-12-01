@@ -23,3 +23,15 @@ npm run models -- assets-src/living/<piece>-upgraded.glb public/models/<piece>-<
 
 A changed model takes the next number: browsers cache `/models/*` for a year. Earlier numbers are not reused:
 `pawn-1` to `pawn-4`, `knight-1` to `knight-4`, `bishop-1` to `bishop-5`, `rook-1` to `rook-3`, `queen-1` to `queen-4`, `king-1` to `king-5` were stand-ins, earlier procedural meshes, or living pieces that shipped before.
+
+## `egypt/`: New Kingdom Egypt
+
+`egypt/{pawn,knight,bishop,rook,queen,king}-1.glb` are built by `scripts/blender/build_egypt_<piece>.py` on
+`scripts/blender/egypt.py`. The human bodies and the sphinx's face come from MPFB 2 (MakeHuman for Blender, whose
+exported characters are CC0: https://static.makehumancommunity.org/about/license.html). Every other mesh, the
+four-legged rigs and all the clips are made by these scripts. Blender 5.3 with the MPFB extension; from `apps/web`:
+
+```bash
+npm run egypt <piece>
+npm run models -- assets-src/egypt/<piece>.glb public/models/egypt/<piece>-<n>.glb
+```
