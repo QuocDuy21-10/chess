@@ -100,7 +100,7 @@ def bell(rig, side):
     return shape.build("Sleeve", H(side + "ForeArm"))
 
 
-def robe(body, rig):
+def robe(body, rig, collar=E.GOLD, sash=E.CELADON):
     neck = pbone(rig, "Neck").head.z
     chest = pbone(rig, "Spine2").head.z
     waist = pbone(rig, "Hips").head.z + 0.09
@@ -112,22 +112,22 @@ def robe(body, rig):
     bodice = E.shell(body, "Bodice", keep, 0.012, lambda c: E.TEAM)
     skirt = E.drape(body, rig, "Skirt", waist, 0.1, lambda r, s: E.TEAM, margin=0.03, flare=0.07, segments=32, rings=14)
     torso = E.torso_surface(body)
-    collar = [E.ribbon(body, "Collar", torso,
+    bands = [E.ribbon(body, "Collar", torso,
                        [(s * shoulder.x * 0.55, shoulder.z + 0.04), (s * 0.02, chest + 0.01), (-s * 0.11, waist - 0.02)],
-                       0.035, 0.026 + 0.005 * (s > 0), lambda i, j: E.GOLD, across=2, bones=E.TORSO) for s in (-1, 1)]
-    sash = E.drape(body, rig, "Sash", waist + 0.025, waist - 0.045, lambda r, s: E.CELADON, margin=0.045, flare=0.0,
+                       0.035, 0.026 + 0.005 * (s > 0), lambda i, j: collar, across=2, bones=E.TORSO) for s in (-1, 1)]
+    wrap = E.drape(body, rig, "Sash", waist + 0.025, waist - 0.045, lambda r, s: sash, margin=0.045, flare=0.0,
                    segments=32, rings=4, leg=0.3)
     ends = []
     for s in (-1, 1):
         end = E.apron(skirt, "SashEnd", waist - 0.03, waist - 0.03 - pbone(rig, "LeftLeg").head.z, 0.022, 0.032,
-                      E.CELADON)
+                      sash)
         for v in end.data.vertices:
             v.co.x += s * 0.05
             v.co.y -= 0.028  # clear of the sash and of the skirt
         ends.append(end)
     legs = E.shell(body, "Leggings", lambda c, n, bone: bone in LEGS and c.z > 0.1, 0.008, lambda c: E.TEAM)
     shoes = E.shell(body, "Shoes", lambda c, n, bone: bone in FEET, 0.008, lambda c: E.LACQUER)
-    return [bodice, skirt, legs, shoes, *collar, sash, *ends, bell(rig, "Left"), bell(rig, "Right")]
+    return [bodice, skirt, legs, shoes, *bands, wrap, *ends, bell(rig, "Left"), bell(rig, "Right")]
 
 
 def idle_breath(rig):
