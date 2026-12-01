@@ -8,8 +8,9 @@ import { useAccount } from '@/net/account';
 import { useOnline } from '@/net/online';
 import { prefersReducedMotion, useSettings } from '@/state/settings';
 import { nearAndFar, useGame } from '@/state/store';
+import { BrandLogo } from './BrandLogo';
 import { useT } from './i18n';
-import { ChevronRight, Cpu, Crown, Gear, Globe, Users } from './icons';
+import { ChevronRight, Cpu, Gear, Globe, Users } from './icons';
 import { BUTTON, CARD, IconButton } from './kit';
 import { CivPicker } from './lobby/CivPicker';
 import { ComputerPanel } from './lobby/ComputerPanel';
@@ -100,10 +101,7 @@ export function MainMenu({ onPlay, onSettings }: { onPlay: () => void; onSetting
       />
       <div className="relative mx-auto flex min-h-dvh max-w-7xl flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8">
         <header className="flex items-center justify-between gap-4 py-2">
-          <span className="flex items-center gap-2 font-display text-2xl font-semibold text-gold-light">
-            <Crown className="size-6 text-gold" />
-            {t.title}
-          </span>
+          <BrandLogo />
           <div className="flex items-center gap-2">
             <AccountChip onOpen={() => setPanel('profile')} />
             <IconButton label={t.settings} icon={<Gear />} onClick={onSettings} />

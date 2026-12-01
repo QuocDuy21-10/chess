@@ -2,7 +2,7 @@ import type { Result } from '@chess/shared/result';
 import { useSettings } from '@/state/settings';
 
 const en = {
-  title: 'Combat Chess',
+  title: 'CrownClash',
   team: { w: 'Red', b: 'Blue' },
   toMove: (team: string) => `${team} to move`,
   check: 'Check',
@@ -123,7 +123,7 @@ const en = {
     { title: 'Play anyone', body: 'A friend beside you, the computer at four strengths, or a rated game online.' },
     { title: 'Your keyboard, your language', body: 'Type moves like Nf3, and play in English or Tiếng Việt.' },
   ],
-  footerRights: (year: number) => `© ${year} Combat Chess`,
+  footerRights: (year: number) => `© ${year} CrownClash`,
   sound: 'Sound',
   flip: 'Flip board',
   fullscreen: 'Full screen',
@@ -145,7 +145,7 @@ export type Strings = typeof en;
 
 // `Strings` makes a missing or misspelt key a type error.
 const vi: Strings = {
-  title: 'Combat Chess',
+  title: 'CrownClash',
   team: { w: 'Đỏ', b: 'Xanh' },
   toMove: (team) => `Lượt của ${team}`,
   check: 'Chiếu',

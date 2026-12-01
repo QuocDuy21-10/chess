@@ -1,4 +1,4 @@
-# Combat Chess
+# CrownClash
 
 Chess where every capture is a fight: a 3D board in the browser, against a computer or another player.
 `npm install` and `npm run dev` start the site on port 3000.

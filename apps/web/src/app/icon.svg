@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="bg-glow" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#1c2738" />
+      <stop offset="100%" stop-color="#090d14" />
+    </radialGradient>
+    <linearGradient id="gold-main" x1="128" y1="96" x2="384" y2="416" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f3ede0" />
+      <stop offset="28%" stop-color="#e6cf94" />
+      <stop offset="68%" stop-color="#c9a961" />
+      <stop offset="100%" stop-color="#8c7340" />
+    </linearGradient>
+    <linearGradient id="gold-blade" x1="96" y1="96" x2="416" y2="416" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e6cf94" />
+      <stop offset="55%" stop-color="#c9a961" />
+      <stop offset="100%" stop-color="#8c7340" />
+    </linearGradient>
+    <linearGradient id="emerald-gem" x1="256" y1="244" x2="256" y2="296" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2fa37b" />
+      <stop offset="100%" stop-color="#0f3d2e" />
+    </linearGradient>
+  </defs>
+
+  <!-- Base badge -->
+  <rect width="512" height="512" rx="112" fill="url(#bg-glow)" />
+  <rect x="14" y="14" width="484" height="484" rx="98" stroke="url(#gold-main)" stroke-opacity="0.45" stroke-width="6" />
+
+  <!-- Crossed blades behind the crown -->
+  <g stroke="url(#gold-blade)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Left-to-right blade -->
+    <path d="M126 126L348 348" stroke-width="22" />
+    <path d="M112 112L152 126L126 152Z" fill="url(#gold-blade)" stroke-width="6" />
+    <path d="M326 370L370 326" stroke-width="18" />
+    <path d="M356 356L388 388" stroke-width="22" />
+    <!-- Right-to-left blade -->
+    <path d="M386 126L164 348" stroke-width="22" />
+    <path d="M400 112L386 152L360 126Z" fill="url(#gold-blade)" stroke-width="6" />
+    <path d="M186 370L142 326" stroke-width="18" />
+    <path d="M156 356L124 388" stroke-width="22" />
+  </g>
+
+  <!-- Dark halo behind crown so it separates cleanly from blades -->
+  <path
+    d="M124 200L188 252L256 144L324 252L388 200L360 342H152L124 200Z"
+    fill="#090d14"
+    stroke="#090d14"
+    stroke-width="24"
+    stroke-linejoin="round"
+  />
+
+  <!-- Chess King Crown -->
+  <path
+    d="M132 204L194 256L256 152L318 256L380 204L356 336H156L132 204Z"
+    fill="url(#gold-main)"
+    stroke="#f3ede0"
+    stroke-opacity="0.35"
+    stroke-width="4"
+    stroke-linejoin="round"
+  />
+
+  <!-- Crown base band -->
+  <rect x="152" y="352" width="208" height="24" rx="10" fill="url(#gold-main)" />
+
+  <!-- Finial tips -->
+  <circle cx="130" cy="192" r="14" fill="#e6cf94" />
+  <circle cx="382" cy="192" r="14" fill="#e6cf94" />
+  <path d="M256 106L270 126L256 146L242 126Z" fill="#f3ede0" />
+
+  <!-- Center emerald gem -->
+  <path d="M256 244L278 270L256 296L234 270Z" fill="url(#emerald-gem)" stroke="#e6cf94" stroke-width="4" />
+</svg>
