@@ -11,53 +11,16 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import bpy  # noqa: E402
 from mathutils import Matrix, Quaternion, Vector  # noqa: E402
 
-import egypt as E  # noqa: E402
-from egypt import H, LEFT, UP, aim, pbone, point_prop, shift, turn  # noqa: E402
+import heroic as E  # noqa: E402
+from heroic import ANKLE, H, HORSE, LEFT, UP, aim, hoof, horse, pbone, point_prop, shift, stand, turn  # noqa: E402
 
-HORSE = {
-    "length": 0.72, "leg": 0.74, "chest": 0.34, "neck": 0.5, "head": 0.34, "tail": 0.5, "hooves": True,
-    "trunk": {"Spine1": (0.17, 0.155), "Spine2": (0.155, 0.17), "Spine3": (0.18, 0.16), "Neck": (0.13, 0.068),
-              "Head": (0.088, 0.045)},
-    "limbs": {"FrontUpper": (0.08, 0.04), "FrontLower": (0.037, 0.027), "BackUpper": (0.125, 0.045),
-              "BackLower": (0.042, 0.028)},
-    "tail_hair": (0.045, 0.08, 0.015),
-}
 HORSE_AHEAD = Vector((0, -0.62, 0))  # the horse stands this far before the origin, the car behind
 AXLE_Y, WHEEL_R, WHEEL_X, FLOOR = 0.47, 0.3, 0.43, 0.38
-ANKLE = 0.115  # how high a hoof's joint stands
-
-# ---------------------------------------------------------------- the horse's poses
-
 
 def bone(rig, name):
     return rig.pose.bones[name]
-
-
-def horse(rig, drop=0.0, pitch=0.0, neck=(0, -0.55, 0.83), head=(0, -0.72, -0.7), tail=((0, 0.75, -0.66), (0, 0.25, -0.97))):
-    """Places the horse: its hips `drop` lower than at rest, its back pitched up by `pitch` degrees."""
-    rest = rig.data.bones["Root"].head_local
-    E.place(rig, "Root", rest + Vector((0, 0, -drop)))
-    a = math.radians(pitch)
-    for name in ("Spine1", "Spine2", "Spine3"):
-        aim(bone(rig, name), (0, -math.cos(a), math.sin(a)))
-    aim(bone(rig, "Neck"), neck)
-    aim(bone(rig, "Head"), head)
-    aim(bone(rig, "Tail1"), tail[0])
-    aim(bone(rig, "Tail2"), tail[1])
-
-
-def hoof(rig, leg, dy=0.0, z=ANKLE, foot=(0.0, -0.3, -0.95)):
-    top = bone(rig, leg + "Upper").head
-    E.reach(rig, leg, (top.x, top.y + dy, z), foot, knee_back=leg.startswith("Back"))
-
-
-def stand(rig, drop=0.0):
-    horse(rig, drop=drop)
-    for leg in E.LEG_ENDS:
-        hoof(rig, leg, dy=0.03 if leg.startswith("Back") else -0.01)
 
 
 # ---------------------------------------------------------------- the chariot
@@ -402,14 +365,7 @@ def build():
     add_car_bones(rig)
     harness = [*trappings(rig), *car_parts(rig)]
     archer_body, archer_rig = make_archer()
-    # One armature: the archer's bones join the horse's, and he rides the car.
-    E.activate(rig)
-    archer_rig.select_set(True)
-    bpy.ops.object.join()
-    E.activate(rig, "EDIT")
-    rig.data.edit_bones[H("Hips")].parent = rig.data.edit_bones["Car"]
-    E.activate(rig, "OBJECT")
-    E.reset(rig)
+    E.mount(rig, archer_rig, "Car")  # one armature: the archer's bones join the horse's, and he rides the car
     E.join(horse_body, [*harness, archer_body, reins(rig)])
     horse_body.name = "Chariot"
     animated = [*E.QUADRUPED_BONES, "Car", "WheelLeft", "WheelRight", *E.HUMAN_ANIMATED]

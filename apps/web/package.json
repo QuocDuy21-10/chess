@@ -14,7 +14,8 @@
     "living": "sh -c '\"${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}\" --background --factory-startup --python-exit-code 1 --python scripts/blender/living_pieces.py -- \"$0\" assets-src/living'",
     "living:test": "sh -c '\"${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}\" --background --factory-startup --python-exit-code 1 --python scripts/blender/test_lp.py'",
     "egypt": "sh -c '\"${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}\" --background --python-exit-code 1 --python scripts/blender/build_egypt_$0.py -- assets-src/egypt/$0.glb assets-src/egypt/renders/$0'",
-    "egypt:test": "sh -c '\"${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}\" --background --factory-startup --python-exit-code 1 --python scripts/blender/test_egypt.py'",
+    "daiviet": "sh -c '\"${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}\" --background --python-exit-code 1 --python scripts/blender/build_daiviet_$0.py -- assets-src/daiviet/$0.glb assets-src/daiviet/renders/$0'",
+    "heroic:test": "sh -c '\"${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}\" --background --factory-startup --python-exit-code 1 --python scripts/blender/test_heroic.py'",
     "music:daiviet": "python3 scripts/music/daiviet.py assets-src/music/daiviet.wav public/audio/music-daiviet.mp3 public/audio/music.mp3",
     "music:test": "python3 -m unittest discover -s scripts/music"
   },

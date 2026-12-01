@@ -1,12 +1,14 @@
 """
-What the build_egypt_*.py scripts share: a flat-swatch palette, an MPFB 2 human, posing helpers, simple mesh shapes
-and the export of the five clips idle / walk / attack / hit / die (attack strikes at 0.6 of its length).
+What every realistic civilization's builds share (build_egypt_*.py, build_daiviet_*.py): a flat-swatch palette, an
+MPFB 2 human, posing helpers, simple mesh shapes, four-legged rigs (the horse among them), mounting a rider, and the
+export of the five clips idle / walk / attack / hit / die (attack strikes at 0.6 of its length).
 
 Each piece is one skinned mesh with two materials sharing one 64x64 palette texture: slot 0 for everything, slot 1
 for the team colour, which GlbPiece.tsx recolours (magenta). Faces are painted by putting their UVs on a swatch.
 
 Run a build (MPFB is a user extension, so no --factory-startup):
   npm run egypt pawn        -> assets-src/egypt/pawn.glb and renders in assets-src/egypt/renders/pawn/
+  npm run daiviet pawn      -> assets-src/daiviet/pawn.glb and renders in assets-src/daiviet/renders/pawn/
 """
 import math
 import os
@@ -774,6 +776,54 @@ def reach(rig, leg, target, foot=(0.0, -1.0, -0.3), knee_back=None):
     aim(rig.pose.bones[leg + "Foot"], foot)
 
 
+# ---------------------------------------------------------------- the horse (the Egyptian chariot's, the Trần cavalry's)
+
+HORSE = {
+    "length": 0.72, "leg": 0.74, "chest": 0.34, "neck": 0.5, "head": 0.34, "tail": 0.5, "hooves": True,
+    "trunk": {"Spine1": (0.17, 0.155), "Spine2": (0.155, 0.17), "Spine3": (0.18, 0.16), "Neck": (0.13, 0.068),
+              "Head": (0.088, 0.045)},
+    "limbs": {"FrontUpper": (0.08, 0.04), "FrontLower": (0.037, 0.027), "BackUpper": (0.125, 0.045),
+              "BackLower": (0.042, 0.028)},
+    "tail_hair": (0.045, 0.08, 0.015),
+}
+ANKLE = 0.115  # how high a hoof's joint stands
+
+
+def horse(rig, drop=0.0, pitch=0.0, neck=(0, -0.55, 0.83), head=(0, -0.72, -0.7), tail=((0, 0.75, -0.66), (0, 0.25, -0.97))):
+    """Places the horse: its hips `drop` lower than at rest, its back pitched up by `pitch` degrees."""
+    rest = rig.data.bones["Root"].head_local
+    place(rig, "Root", rest + Vector((0, 0, -drop)))
+    a = math.radians(pitch)
+    for name in ("Spine1", "Spine2", "Spine3"):
+        aim(rig.pose.bones[name], (0, -math.cos(a), math.sin(a)))
+    aim(rig.pose.bones["Neck"], neck)
+    aim(rig.pose.bones["Head"], head)
+    aim(rig.pose.bones["Tail1"], tail[0])
+    aim(rig.pose.bones["Tail2"], tail[1])
+
+
+def hoof(rig, leg, dy=0.0, z=ANKLE, foot=(0.0, -0.3, -0.95)):
+    top = rig.pose.bones[leg + "Upper"].head
+    reach(rig, leg, (top.x, top.y + dy, z), foot, knee_back=leg.startswith("Back"))
+
+
+def stand(rig, drop=0.0):
+    horse(rig, drop=drop)
+    for leg in LEG_ENDS:
+        hoof(rig, leg, dy=0.03 if leg.startswith("Back") else -0.01)
+
+
+def mount(rig, rider_rig, seat):
+    """Joins a rider's armature into an animal's `rig`, the rider's hips hanging from the bone `seat`."""
+    activate(rig)
+    rider_rig.select_set(True)
+    bpy.ops.object.join()
+    activate(rig, "EDIT")
+    rig.data.edit_bones[H("Hips")].parent = rig.data.edit_bones[seat]
+    activate(rig, "OBJECT")
+    reset(rig)
+
+
 # ---------------------------------------------------------------- shared human poses
 
 HUMAN_ANIMATED = [H(n) for n in (
@@ -987,13 +1037,13 @@ def main(build):
     finish_materials(body, work)
     actions = make_clips(rig, clips, animated, scaled)
     size = [max(v.co[i] for v in body.data.vertices) - min(v.co[i] for v in body.data.vertices) for i in range(3)]
-    print("EGYPT tris", tri_count(body), "bones", len(rig.data.bones),
+    print("BUILD tris", tri_count(body), "bones", len(rig.data.bones),
           "size w/d/h", [round(s, 3) for s in size], "per height", round(size[0] / size[2], 2), round(size[1] / size[2], 2))
     if out:  # before the renders, which leave a clip's pose on the rig
         export(out)
-        print("EGYPT exported", out, os.path.getsize(out))
+        print("BUILD exported", out, os.path.getsize(out))
     for name in ("walk", "die"):
         end = round(1 + clips[name][0] * FPS) if name == "die" else 1
-        print("EGYPT lowest point,", name, round(lowest(body, rig, actions[name], end), 3))
+        print("BUILD lowest point,", name, round(lowest(body, rig, actions[name], end), 3))
     if folder:
         renders(folder, body, rig, actions, clips)

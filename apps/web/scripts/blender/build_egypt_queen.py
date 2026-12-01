@@ -12,8 +12,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from mathutils import Vector  # noqa: E402
 
-import egypt as E  # noqa: E402
-from egypt import H, LEFT, UP, aim, pbone, point_prop, shift, turn  # noqa: E402
+import heroic as E  # noqa: E402
+from heroic import H, LEFT, UP, aim, pbone, point_prop, shift, turn  # noqa: E402
 
 
 def hold(rig):

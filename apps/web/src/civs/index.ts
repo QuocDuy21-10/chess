@@ -24,7 +24,7 @@ export interface Civ {
   music: string; // a looping mp3
 }
 
-// scripts/blender/living_pieces.py and egypt.py name every model's clips the same way.
+// scripts/blender/living_pieces.py and heroic.py name every model's clips the same way.
 const CLIPS: Clips = { idle: 'idle', walk: 'walk', attack: 'attack', hit: 'hit', die: 'die' };
 
 export const CIVS: Record<CivId, Civ> = {
