@@ -72,6 +72,9 @@ realistic civilization shares.
 - **Palette.** The Đại Việt swatches are appended to `SWATCHES` after Egypt's thirteen, so Egypt's indices do not
   move: lacquer red (sơn son), black lacquer, brown robe (nâu sồng), celadon, elephant grey, ivory, rattan, and an
   imperial yellow. The 64×64 texture holds 64 swatches.
+- **Skin and features.** Đại Việt figures are mostly Asian MPFB humans with their own lighter skin swatch (`TAN`),
+  appended last; the Egyptian figures keep theirs. Chosen by the owner on 2026-12-01 from two renders, when the
+  elephant was reviewed.
 - **The horse.** `HORSE` (the spec dict), `ANKLE` and the horse's posing helpers `horse()`, `hoof()` and `stand()`
   move from `build_egypt_knight.py` into `heroic.py`; the Egyptian knight imports them. The chariot's own parts and
   poses stay in its build. Check: after the move,

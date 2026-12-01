@@ -18,6 +18,12 @@ from build_egypt_pawn import fall_sideways, guard, hit, idle_breath, thrust, win
 from heroic import H, UP, pbone  # noqa: E402
 
 
+def human(macro):
+    """A Đại Việt figure: an MPFB 2 human with mostly Asian features and the Đại Việt skin. Returns (body, rig, eyes)."""
+    body, rig = E.make_human({**macro, "race": {"african": 0.0, "asian": 0.9, "caucasian": 0.1}})
+    return body, rig, E.finish_body(body, E.TAN)
+
+
 def head_wrap(body, box):
     """A dark cloth wound round the head, its knot at the back."""
     eyes = box["eyes"]
@@ -35,7 +41,7 @@ def tunic(body, rig):
     """A short fitted tunic with short sleeves, down to the hips."""
     hips = pbone(rig, "Hips").head.z
     keep = lambda c, n, bone: bone in E.TORSO + ("LeftArm", "RightArm") and c.z > hips - 0.1  # noqa: E731
-    return E.shell(body, "Tunic", keep, 0.012, lambda c: E.ROBE)
+    return E.shell(body, "Tunic", keep, 0.016, lambda c: E.ROBE)
 
 
 def trousers(body, rig):
@@ -94,8 +100,7 @@ CLIPS = {
 
 
 def build():
-    body, rig = E.make_human({"gender": 1.0, "age": 0.45, "muscle": 0.7, "weight": 0.4, "height": 0.5})
-    eyes = E.finish_body(body)
+    body, rig, eyes = human({"gender": 1.0, "age": 0.45, "muscle": 0.7, "weight": 0.4, "height": 0.5})
     E.reset(rig)
     guard(rig)
     E.make_rest(body, rig)

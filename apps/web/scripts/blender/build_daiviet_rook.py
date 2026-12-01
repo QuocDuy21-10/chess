@@ -16,7 +16,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import heroic as E  # noqa: E402
-from build_daiviet_pawn import belt, head_wrap, trousers, tunic  # noqa: E402
+from build_daiviet_pawn import belt, head_wrap, human, trousers, tunic  # noqa: E402
 from heroic import H, LEFT, UP, aim, pbone, point_prop, shift, turn  # noqa: E402
 
 ELEPHANT = {
@@ -152,8 +152,7 @@ def spear(rig):
 
 def make_rider():
     """The pawn's soldier, seated, with his hips over the bench. Returns (body, rig)."""
-    body, rig = E.make_human({"gender": 1.0, "age": 0.45, "muscle": 0.7, "weight": 0.4, "height": 0.5})
-    eyes = E.finish_body(body)
+    body, rig, eyes = human({"gender": 1.0, "age": 0.45, "muscle": 0.7, "weight": 0.4, "height": 0.5})
     E.reset(rig)
     box = E.head_box(body, eyes)
     sash = belt(body, rig)

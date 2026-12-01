@@ -31,7 +31,7 @@ class Swatches(unittest.TestCase):
     def test_the_dai_viet_swatches_follow_egypts(self):
         self.assertEqual(heroic.SWATCHES[heroic.BLACK], "#141414")  # Egypt's last swatch keeps its place
         self.assertEqual([heroic.LACQUER, heroic.IMPERIAL], [13, 20])
-        self.assertEqual(len(heroic.SWATCHES), 21)
+        self.assertEqual([heroic.TAN, len(heroic.SWATCHES)], [21, 22])  # the Đại Việt skin
 
 
 class Shapes(unittest.TestCase):

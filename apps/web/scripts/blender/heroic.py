@@ -27,9 +27,10 @@ DECIMATE = float(os.environ.get("DECIMATE", "0.35"))
 SWATCHES = ["#8a5a3b", "#1b1410", "#120d0a", "#ece4d0", "#ff00ff", "#d9c7a3", "#6b4a2b", "#b07a3a",
             "#d4a017", "#1f4e9c", "#a4442a", "#c8a050", "#141414",
             # Đại Việt: red lacquer, black lacquer, brown robe, celadon, elephant grey, ivory, rattan, imperial yellow
-            "#9e1c1c", "#24140e", "#6e4a2f", "#9fb89a", "#7d7a76", "#efe6cf", "#b8955a", "#e3c04a"]
+            "#9e1c1c", "#24140e", "#6e4a2f", "#9fb89a", "#7d7a76", "#efe6cf", "#b8955a", "#e3c04a",
+            "#c99367"]  # the Đại Việt skin
 SKIN, HAIR, EYE, LINEN, TEAM, HIDE, WOOD, BRONZE, GOLD, LAPIS, OCHRE, LEOPARD, BLACK = range(13)
-LACQUER, BLACK_LACQUER, ROBE, CELADON, GREY, IVORY, RATTAN, IMPERIAL = range(13, 21)
+LACQUER, BLACK_LACQUER, ROBE, CELADON, GREY, IVORY, RATTAN, IMPERIAL, TAN = range(13, 22)
 
 FORWARD, UP, LEFT = Vector((0, -1, 0)), Vector((0, 0, 1)), Vector((1, 0, 0))  # Blender -Y is glTF +Z: the front
 EFFECT = "Effect"  # the bone of a light effect, shrunk to nothing except while a clip scales it up
@@ -251,8 +252,8 @@ def make_human(macro):
     from bl_ext.user_default.mpfb.services.targetservice import TargetService
 
     details = TargetService.get_default_macro_info_dict()
-    details.update({"proportions": 0.7, **macro})
-    details["race"] = {"african": 0.45, "asian": 0.15, "caucasian": 0.40}
+    egyptian = {"african": 0.45, "asian": 0.15, "caucasian": 0.40}
+    details.update({"proportions": 0.7, "race": egyptian, **macro})  # a "race" in `macro` wins
     body = HumanService.create_human(macro_detail_dict=details)
     TargetService.bake_targets(body)
     rig = HumanService.add_builtin_rig(body, "mixamo")
@@ -261,7 +262,7 @@ def make_human(macro):
     return body, rig
 
 
-def finish_body(body):
+def finish_body(body, skin=SKIN):
     """Keeps the body and the eyeballs (drops the other helper geometry), then thins the mesh for the board.
     Returns the indices of the eye vertices."""
     keep = body.vertex_groups.new(name="keep")
@@ -280,7 +281,7 @@ def finish_body(body):
     bpy.ops.object.modifier_move_to_index(modifier=dec.name, index=0)
     apply_modifier(body, dec.name)
     eye_verts = {v.index for v in body.data.vertices if any(g.group in eye_ids and g.weight > 0.5 for g in v.groups)}
-    set_uvs(body, lambda p: EYE if all(i in eye_verts for i in p.vertices) else SKIN)
+    set_uvs(body, lambda p: EYE if all(i in eye_verts for i in p.vertices) else skin)
     bones = {b.name for b in body.parent.data.bones}
     for group in list(body.vertex_groups):
         if group.name not in bones:
