@@ -2,16 +2,12 @@ import { useMemo } from 'react';
 import { CanvasTexture, DoubleSide, Shape, SRGBColorSpace, Vector2 } from 'three';
 import { Brazier } from './Brazier';
 import { karstView, noRaycast, ownHalf, ring } from './courtyardLayout';
-import { Flagstones, RingBoxes, RingColumns } from './halfParts';
+import { Flagstones, Gallery, RingBoxes } from './halfParts';
 import { COURTYARD, PALETTE, TEAM } from './theme';
 
 const { floorY, wallRadius: R, wallHeight: H, merlonHeight: M } = COURTYARD;
 const WALL_HEIGHT = H + M; // no merlons, and high enough for the seam's pillar to cover the join
-const ROOF_Y = floorY + WALL_HEIGHT - 0.4; // under the wall's top, so the roof does not hide the far view
 const WALL = ownHalf(ring(R, 32));
-const ROOF = ownHalf(ring(R - 0.8, 32, Math.PI / 32)); // from the wall over the gallery; none on the seam
-const LINTEL = ownHalf(ring(R - 1.6, 32, Math.PI / 32));
-const COLUMNS = ownHalf(ring(R - 1.6, 24, Math.PI / 24)); // none on the seam
 const DRUMS = ownHalf([{ x: 2.67, z: R - 3.6 }, { x: -2.67, z: R - 3.6 }, { x: 2.67, z: 3.6 - R }, { x: -2.67, z: 3.6 - R }]); // before the gallery
 const BRAZIERS = ownHalf([{ x: 5, z: 5 }, { x: -5, z: 5 }, { x: 5, z: -5 }, { x: -5, z: -5 }]); // the top step's corners
 const FAR = karstView();
@@ -70,12 +66,7 @@ export function DaiVietHalf({ side }: { side: 1 | -1 }) {
       <Flagstones color={PALETTE.brick} />
       <RingBoxes items={WALL} size={[2.45, WALL_HEIGHT, 0.8]} y={floorY + WALL_HEIGHT / 2} color={PALETTE.brick} />
 
-      {/* the gallery: red columns on stone bases, a red lintel, and one tiled roof from the wall over it */}
-      <RingColumns items={COLUMNS} shape={[0.2, 0.2, ROOF_Y - floorY, 10]} y={(floorY + ROOF_Y) / 2} color={PALETTE.lacquer} />
-      <RingColumns items={COLUMNS} shape={[0.32, 0.38, 0.25, 10]} y={floorY + 0.125} color={PALETTE.stone} />
-      <RingBoxes items={LINTEL} size={[2.3, 0.25, 0.3]} y={ROOF_Y - 0.12} color={PALETTE.lacquer} />
-      <RingBoxes items={ROOF} size={[2.5, 0.2, 2.9]} y={ROOF_Y + 0.1} color={PALETTE.tile} />
-      <RingBoxes items={WALL} size={[2.46, 0.3, 0.4]} y={ROOF_Y + 0.28} color={PALETTE.tile} />
+      <Gallery column={PALETTE.lacquer} lintel={PALETTE.lacquer} roof={PALETTE.tile} />
 
       {DRUMS.map(({ x, z }) => (
         <group key={`${x},${z}`} position={[x, floorY, z]}>

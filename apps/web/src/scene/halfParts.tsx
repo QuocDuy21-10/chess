@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Color, Object3D, type InstancedMesh, type Texture } from 'three';
-import { flagstones, noRaycast, ownHalf, type Placement } from './courtyardLayout';
-import { COURTYARD } from './theme';
+import { flagstones, noRaycast, ownHalf, ring, type Placement } from './courtyardLayout';
+import { COURTYARD, PALETTE } from './theme';
 
 // What both courtyard halves are built from.
 
@@ -80,5 +80,26 @@ export function RingColumns({ items, shape, y, color }: {
       <cylinderGeometry args={shape} />
       <meshStandardMaterial color={color} roughness={0.95} />
     </instancedMesh>
+  );
+}
+
+const { floorY, wallRadius: R, wallHeight: H, merlonHeight: M } = COURTYARD;
+const GALLERY_TOP = floorY + H + M - 0.4; // under the wall's top, so the roof does not hide the far view
+const EAVES = ownHalf(ring(R - 0.8, 32, Math.PI / 32)); // from the wall over the gallery; none on the seam
+const LINTEL = ownHalf(ring(R - 1.6, 32, Math.PI / 32));
+const COLUMNS = ownHalf(ring(R - 1.6, 24, Math.PI / 24)); // none on the seam
+const WALL_TOP = ownHalf(ring(R, 32));
+
+/** A roofed walkway along the inside of the wall: columns on stone bases, a lintel, one tiled roof from the wall
+ *  over it, and a row of tiles on the wall's top. The Đại Việt and Chinese halves share it. */
+export function Gallery({ column, lintel, roof }: { column: string; lintel: string; roof: string }) {
+  return (
+    <>
+      <RingColumns items={COLUMNS} shape={[0.2, 0.2, GALLERY_TOP - floorY, 10]} y={(floorY + GALLERY_TOP) / 2} color={column} />
+      <RingColumns items={COLUMNS} shape={[0.32, 0.38, 0.25, 10]} y={floorY + 0.125} color={PALETTE.stone} />
+      <RingBoxes items={LINTEL} size={[2.3, 0.25, 0.3]} y={GALLERY_TOP - 0.12} color={lintel} />
+      <RingBoxes items={EAVES} size={[2.5, 0.2, 2.9]} y={GALLERY_TOP + 0.1} color={roof} />
+      <RingBoxes items={WALL_TOP} size={[2.46, 0.3, 0.4]} y={GALLERY_TOP + 0.28} color={roof} />
+    </>
   );
 }
