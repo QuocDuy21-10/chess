@@ -2,7 +2,7 @@ import { DEFAULT_CIV, isCivId, type CivId } from '@chess/shared/civs';
 import type { Color } from 'chess.js';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { setMuted, setVolume } from '@/audio/audio';
+import { setMasterVolume, setMuted, setVolume } from '@/audio/audio';
 import { COMPUTER_TIMES, LEVELS, type Level } from '@/engine/levels';
 
 export type Lang = 'en' | 'vi';
@@ -10,6 +10,7 @@ export type Lang = 'en' | 'vi';
 interface Values {
   lang: Lang;
   side: Color; // the army nearest the camera
+  masterVolume: number; // 0 to 1
   musicVolume: number; // 0 to 1
   sfxVolume: number; // 0 to 1
   muted: boolean;
@@ -35,6 +36,7 @@ export function sanitize(stored: unknown): Values {
   return {
     lang: s.lang === 'en' || s.lang === 'vi' ? s.lang : detectLang(),
     side: s.side === 'b' ? 'b' : 'w',
+    masterVolume: volume(s.masterVolume),
     musicVolume: volume(s.musicVolume),
     sfxVolume: volume(s.sfxVolume),
     muted: s.muted === true,
@@ -77,6 +79,7 @@ export const useSettings = create<Settings>()(
     (set) => ({
       lang: 'en',
       side: 'w',
+      masterVolume: 1,
       musicVolume: 1,
       sfxVolume: 1,
       muted: false,
@@ -104,6 +107,7 @@ export const prefersReducedMotion = () =>
 
 useSettings.subscribe((s) => {
   setMuted(s.muted);
+  setMasterVolume(s.masterVolume);
   setVolume('music', s.musicVolume);
   setVolume('sfx', s.sfxVolume);
 });

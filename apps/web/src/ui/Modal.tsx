@@ -1,7 +1,8 @@
 'use client';
 
 import { m } from 'motion/react';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { play } from '@/audio/audio';
 import { EASE } from './motion';
 
 // Defined once, so React calls it only when the dialog mounts and its cleanup only when it unmounts.
@@ -18,9 +19,15 @@ function open(dialog: HTMLDialogElement) {
  * The <dialog> itself is a transparent frame; the animated panel inside is what shows.
  */
 export function Modal(props: { label: string; onCancel: () => void; sheet?: boolean; children: ReactNode }) {
+  useEffect(() => {
+    play('modalOpen');
+    return () => play('modalClose');
+  }, []);
+
   const motion = props.sheet
     ? { initial: { y: '100%' }, animate: { y: 0 }, exit: { y: '100%' } }
-    : { initial: { opacity: 0, scale: 0.96 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0, scale: 0.98 } };
+    : { initial: { opacity: 0, scale: 0.95, y: 8 }, animate: { opacity: 1, scale: 1, y: 0 }, exit: { opacity: 0, scale: 0.97, y: 4 } };
+
   return (
     <dialog
       ref={open}
@@ -40,10 +47,11 @@ export function Modal(props: { label: string; onCancel: () => void; sheet?: bool
       <m.div
         {...motion}
         transition={{ duration: 0.25, ease: EASE }}
-        className={`max-h-[calc(100dvh-2rem)] overflow-y-auto border border-gold/20 bg-surface shadow-raised ${
-          props.sheet ? 'rounded-t-lg p-4 pb-[max(1rem,env(safe-area-inset-bottom))]' : 'rounded-lg p-6'
+        className={`game-scroll relative max-h-[calc(100dvh-2rem)] overflow-y-auto border border-gold/25 bg-surface/95 shadow-raised backdrop-blur-xl ring-1 ring-inset ring-white/5 ${
+          props.sheet ? 'rounded-t-xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))]' : 'rounded-xl p-6'
         }`}
       >
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/55 to-transparent" />
         {props.children}
       </m.div>
     </dialog>

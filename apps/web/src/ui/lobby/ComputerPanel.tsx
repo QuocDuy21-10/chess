@@ -1,5 +1,6 @@
 'use client';
 
+import { play } from '@/audio/audio';
 import { useComputer } from '@/engine/computer';
 import { COMPUTER_TIMES, LEVELS } from '@/engine/levels';
 import { useSettings } from '@/state/settings';
@@ -20,6 +21,7 @@ export function ComputerPanel({ onBack, onPlay }: { onBack: () => void; onPlay: 
   const animating = useGame((s) => s.phase === 'animating');
 
   function begin() {
+    play('click');
     void start(); // the engine loads behind the camera's descent; the machine moves once it is ready
     onPlay();
   }
@@ -49,7 +51,7 @@ export function ComputerPanel({ onBack, onPlay }: { onBack: () => void; onPlay: 
         onChange={(value) => update({ computerMinutes: value })}
         options={COMPUTER_TIMES.map((value) => ({ value, label: value ? t.minutes(value) : t.unlimited }))}
       />
-      <button autoFocus onClick={begin} disabled={animating} className={BUTTON.primary}>
+      <button autoFocus onClick={begin} disabled={animating} className={BUTTON.gold}>
         {t.start}
       </button>
       <button onClick={onBack} className={BUTTON.secondary}>
