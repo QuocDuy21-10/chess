@@ -11,6 +11,7 @@ test('two browsers play online through the real server, and the game reaches the
   const bob = await bobContext.newPage();
   const bobProblems = watch(bob);
   await bob.goto(page.url()); // the invite link
+  await bob.getByRole('button', { name: 'Join room' }).click(); // with a civilization to choose, the link asks first
   await expect(page.getByText('E2E Bob')).toBeVisible();
   await expect(bob.getByText('E2E Ann')).toBeVisible();
 
