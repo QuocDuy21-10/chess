@@ -54,6 +54,19 @@ export const CIVS: Record<CivId, Civ> = {
     height: { p: 1.25, n: 1.3, b: 1.45, r: 1.3, q: 1.55, k: 1.7 },
     music: '/audio/music-egypt.mp3',
   },
+  daiviet: {
+    name: { en: 'Đại Việt (Trần)', vi: 'Đại Việt nhà Trần' },
+    models: {
+      p: { url: '/models/daiviet/pawn-1.glb', clips: CLIPS },
+      n: { url: '/models/daiviet/knight-1.glb', clips: CLIPS },
+      b: { url: '/models/daiviet/bishop-1.glb', clips: CLIPS },
+      r: { url: '/models/daiviet/rook-1.glb', clips: CLIPS },
+      q: { url: '/models/daiviet/queen-1.glb', clips: CLIPS },
+      k: { url: '/models/daiviet/king-1.glb', clips: CLIPS },
+    },
+    height: { p: 1.25, n: 1.3, b: 1.45, r: 1.3, q: 1.55, k: 1.7 },
+    music: '/audio/music-daiviet.mp3',
+  },
 };
 
 /** The civilization `id` names; the default one for an id this build does not know (a newer server's). */
