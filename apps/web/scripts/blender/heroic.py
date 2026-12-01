@@ -1,12 +1,14 @@
 """
-What the build_egypt_*.py scripts share: a flat-swatch palette, an MPFB 2 human, posing helpers, simple mesh shapes
-and the export of the five clips idle / walk / attack / hit / die (attack strikes at 0.6 of its length).
+What every realistic civilization's builds share (build_egypt_*.py, build_daiviet_*.py): a flat-swatch palette, an
+MPFB 2 human, posing helpers, simple mesh shapes, four-legged rigs (the horse among them), mounting a rider, and the
+export of the five clips idle / walk / attack / hit / die (attack strikes at 0.6 of its length).
 
 Each piece is one skinned mesh with two materials sharing one 64x64 palette texture: slot 0 for everything, slot 1
 for the team colour, which GlbPiece.tsx recolours (magenta). Faces are painted by putting their UVs on a swatch.
 
 Run a build (MPFB is a user extension, so no --factory-startup):
   npm run egypt pawn        -> assets-src/egypt/pawn.glb and renders in assets-src/egypt/renders/pawn/
+  npm run daiviet pawn      -> assets-src/daiviet/pawn.glb and renders in assets-src/daiviet/renders/pawn/
 """
 import math
 import os
@@ -23,8 +25,12 @@ DECIMATE = float(os.environ.get("DECIMATE", "0.35"))
 
 # Palette swatches (sRGB). Index -> 8x8 block in a 64x64 texture.
 SWATCHES = ["#8a5a3b", "#1b1410", "#120d0a", "#ece4d0", "#ff00ff", "#d9c7a3", "#6b4a2b", "#b07a3a",
-            "#d4a017", "#1f4e9c", "#a4442a", "#c8a050", "#141414"]
+            "#d4a017", "#1f4e9c", "#a4442a", "#c8a050", "#141414",
+            # Đại Việt: red lacquer, black lacquer, brown robe, celadon, elephant grey, ivory, rattan, imperial yellow
+            "#9e1c1c", "#24140e", "#6e4a2f", "#9fb89a", "#7d7a76", "#efe6cf", "#b8955a", "#e3c04a",
+            "#c99367"]  # the Đại Việt skin
 SKIN, HAIR, EYE, LINEN, TEAM, HIDE, WOOD, BRONZE, GOLD, LAPIS, OCHRE, LEOPARD, BLACK = range(13)
+LACQUER, BLACK_LACQUER, ROBE, CELADON, GREY, IVORY, RATTAN, IMPERIAL, TAN = range(13, 22)
 
 FORWARD, UP, LEFT = Vector((0, -1, 0)), Vector((0, 0, 1)), Vector((1, 0, 0))  # Blender -Y is glTF +Z: the front
 EFFECT = "Effect"  # the bone of a light effect, shrunk to nothing except while a clip scales it up
@@ -246,8 +252,8 @@ def make_human(macro):
     from bl_ext.user_default.mpfb.services.targetservice import TargetService
 
     details = TargetService.get_default_macro_info_dict()
-    details.update({"proportions": 0.7, **macro})
-    details["race"] = {"african": 0.45, "asian": 0.15, "caucasian": 0.40}
+    egyptian = {"african": 0.45, "asian": 0.15, "caucasian": 0.40}
+    details.update({"proportions": 0.7, "race": egyptian, **macro})  # a "race" in `macro` wins
     body = HumanService.create_human(macro_detail_dict=details)
     TargetService.bake_targets(body)
     rig = HumanService.add_builtin_rig(body, "mixamo")
@@ -256,7 +262,7 @@ def make_human(macro):
     return body, rig
 
 
-def finish_body(body):
+def finish_body(body, skin=SKIN):
     """Keeps the body and the eyeballs (drops the other helper geometry), then thins the mesh for the board.
     Returns the indices of the eye vertices."""
     keep = body.vertex_groups.new(name="keep")
@@ -275,7 +281,7 @@ def finish_body(body):
     bpy.ops.object.modifier_move_to_index(modifier=dec.name, index=0)
     apply_modifier(body, dec.name)
     eye_verts = {v.index for v in body.data.vertices if any(g.group in eye_ids and g.weight > 0.5 for g in v.groups)}
-    set_uvs(body, lambda p: EYE if all(i in eye_verts for i in p.vertices) else SKIN)
+    set_uvs(body, lambda p: EYE if all(i in eye_verts for i in p.vertices) else skin)
     bones = {b.name for b in body.parent.data.bones}
     for group in list(body.vertex_groups):
         if group.name not in bones:
@@ -336,13 +342,16 @@ def shell(body, name, keep, offset, swatch=None):
     return obj
 
 
-def skin_like(obj, body):
-    """Gives each vertex of `obj` the weights of the nearest vertex of the body."""
-    tree = KDTree(len(body.data.vertices))
-    for v in body.data.vertices:
+def skin_like(obj, body, bones=None):
+    """Gives each vertex of `obj` the weights of the nearest vertex of the body; with `bones` (short names), of the
+    nearest one those bones move most, so a band round the waist does not catch a hand hanging beside it."""
+    names = [g.name for g in body.vertex_groups]
+    near = [v for v in body.data.vertices
+            if bones is None or (v.groups and names[max(v.groups, key=lambda g: g.weight).group].split(":")[-1] in bones)]
+    tree = KDTree(len(near))
+    for v in near:
         tree.insert(v.co, v.index)
     tree.balance()
-    names = [g.name for g in body.vertex_groups]
     for v in obj.data.vertices:
         _, nearest, _ = tree.find(v.co)
         for g in body.data.vertices[nearest].groups:
@@ -358,8 +367,9 @@ def torso_surface(body, bones=TORSO):
     return BVHTree.FromPolygons([v.co.copy() for v in body.data.vertices], polys)
 
 
-def ribbon(body, name, surface, path, width, offset, swatch, front=True, steps=14, across=4):
-    """A band laid on the chest (front) or back along `path`, a list of (x, z) points, painted swatch(step, column)."""
+def ribbon(body, name, surface, path, width, offset, swatch, front=True, steps=14, across=4, bones=None):
+    """A band laid on the chest (front) or back along `path`, a list of (x, z) points, painted swatch(step, column).
+    It moves with the body, or with only the parts `bones` move."""
     points = [Vector((x, z)) for x, z in path]
     lengths = [(b - a).length for a, b in zip(points, points[1:])]
     total = sum(lengths)
@@ -397,7 +407,7 @@ def ribbon(body, name, surface, path, width, offset, swatch, front=True, steps=1
     swatches = [f[shape.layer] for f in bm.faces]
     obj = new_object(name, bm)
     set_uvs(obj, lambda p: swatches[p.index])
-    return skin_like(obj, body)
+    return skin_like(obj, body, bones)
 
 
 def collar(body, surface):
@@ -600,6 +610,7 @@ LEG_ENDS = [end + side for end in ("Front", "Back") for side in ("Left", "Right"
 LEGS = [leg + part for leg in LEG_ENDS for part in ("Upper", "Lower", "Foot")]
 TRUNK = ["Spine1", "Spine2", "Spine3", "Neck", "Head"]
 QUADRUPED_BONES = ["Root", *TRUNK, "Tail1", "Tail2", *LEGS]
+SNOUT = ["Snout1", "Snout2", "Snout3"]  # an elephant's trunk ("TRUNK" already names the body's chain)
 
 
 def quad_armature(spec):
@@ -626,6 +637,12 @@ def quad_armature(spec):
     bone("Head", chin, (chin[0], chin[1] - spec["head"], chin[2]), "Neck")
     bone("Tail1", (0, back, leg), (0, back + spec["tail"] / 2, leg - 0.12), "Spine1")
     bone("Tail2", (0, back + spec["tail"] / 2, leg - 0.12), (0, back + spec["tail"], leg - 0.2), "Tail1")
+    if "snout" in spec:  # hangs from the muzzle (the Head bone's tail), down and a little forward
+        nose, step = Vector((chin[0], chin[1] - spec["head"], chin[2])), spec["snout"][0] / 3
+        for i, name in enumerate(SNOUT):
+            a = nose + Vector((0, -0.25 * step * i, -step * i))
+            b = nose + Vector((0, -0.25 * step * (i + 1), -step * (i + 1)))
+            bone(name, a, b, SNOUT[i - 1] if i else "Head")
     for end, y, height, parent in (("Front", front + 0.04, fore, "Spine3"), ("Back", back - 0.03, leg, "Spine1")):
         top = leg + (0.02 if end == "Front" else 0.0)
         for side, x in (("Left", spec["chest"] * 0.4), ("Right", -spec["chest"] * 0.4)):
@@ -729,6 +746,15 @@ def _limbs(rig, spec, colour):
         if name == "Tail2" and not hair:
             shape.ball(b.tail_local, (0.045 * k, 0.045 * k, 0.045 * k), HAIR, 8, 5)
         parts.append(shape.build(name, name))
+    if "snout" in spec:  # radii in metres, not scaled by the chest
+        _, root, tip = spec["snout"]
+        radii = [root + (tip - root) * i / 3 for i in range(4)]
+        for i, name in enumerate(SNOUT):
+            b = rig.data.bones[name]
+            shape = Shape()
+            shape.cone(b.head_local, b.tail_local, radii[i], radii[i + 1], colour, 10, smooth=True)
+            shape.ball(b.head_local, (radii[i],) * 3, colour, 10, 6)
+            parts.append(shape.build(name, name))
     return parts
 
 
@@ -772,6 +798,88 @@ def reach(rig, leg, target, foot=(0.0, -1.0, -0.3), knee_back=None):
     aim(upper, Quaternion(LEFT, bend) @ to.normalized())
     aim(lower, upper.head + to.normalized() * d - lower.head)
     aim(rig.pose.bones[leg + "Foot"], foot)
+
+
+# ---------------------------------------------------------------- the horse (the Egyptian chariot's, the Trần cavalry's)
+
+HORSE = {
+    "length": 0.72, "leg": 0.74, "chest": 0.34, "neck": 0.5, "head": 0.34, "tail": 0.5, "hooves": True,
+    "trunk": {"Spine1": (0.17, 0.155), "Spine2": (0.155, 0.17), "Spine3": (0.18, 0.16), "Neck": (0.13, 0.068),
+              "Head": (0.088, 0.045)},
+    "limbs": {"FrontUpper": (0.08, 0.04), "FrontLower": (0.037, 0.027), "BackUpper": (0.125, 0.045),
+              "BackLower": (0.042, 0.028)},
+    "tail_hair": (0.045, 0.08, 0.015),
+}
+ANKLE = 0.115  # how high a hoof's joint stands
+
+
+def horse(rig, drop=0.0, pitch=0.0, neck=(0, -0.55, 0.83), head=(0, -0.72, -0.7), tail=((0, 0.75, -0.66), (0, 0.25, -0.97))):
+    """Places the horse: its hips `drop` lower than at rest, its back pitched up by `pitch` degrees."""
+    rest = rig.data.bones["Root"].head_local
+    place(rig, "Root", rest + Vector((0, 0, -drop)))
+    a = math.radians(pitch)
+    for name in ("Spine1", "Spine2", "Spine3"):
+        aim(rig.pose.bones[name], (0, -math.cos(a), math.sin(a)))
+    aim(rig.pose.bones["Neck"], neck)
+    aim(rig.pose.bones["Head"], head)
+    aim(rig.pose.bones["Tail1"], tail[0])
+    aim(rig.pose.bones["Tail2"], tail[1])
+
+
+def hoof(rig, leg, dy=0.0, z=ANKLE, foot=(0.0, -0.3, -0.95)):
+    top = rig.pose.bones[leg + "Upper"].head
+    reach(rig, leg, (top.x, top.y + dy, z), foot, knee_back=leg.startswith("Back"))
+
+
+def stand(rig, drop=0.0):
+    horse(rig, drop=drop)
+    for leg in LEG_ENDS:
+        hoof(rig, leg, dy=0.03 if leg.startswith("Back") else -0.01)
+
+
+TROT = {"FrontLeft": 0.0, "BackRight": 0.0, "FrontRight": 0.5, "BackLeft": 0.5}  # the diagonal pairs move together
+STEP, LIFT = 0.34, 0.17
+
+
+def trot(rig, t):
+    """The horse at phase `t` (0..1) of its trot: body bobbing, each hoof on the floor or carried forward."""
+    bob = 0.022 * abs(math.sin(t * 2 * math.pi))
+    horse(rig, drop=0.015 - bob, neck=(0, -0.6, 0.8), tail=((0, 0.9, -0.4), (0, 0.8, -0.6)))
+    for leg, offset in TROT.items():
+        p = (t - offset) % 1.0
+        if p < 0.5:  # on the floor, sliding back under the body
+            dy, z, foot = STEP * (p / 0.5 - 0.5), ANKLE, (0.0, -0.3, -0.95)
+        else:  # lifted high, the hoof folded under, and carried forward
+            q = (p - 0.5) / 0.5
+            lift = math.sin(math.pi * q)
+            dy, z, foot = STEP * (0.5 - q), ANKLE + LIFT * lift, (0.0, -0.3 + 0.9 * lift, -0.95 + 0.5 * lift)
+        hoof(rig, leg, dy=dy, z=z, foot=foot)
+
+
+def horse_rear(rig):
+    horse(rig, drop=0.05, pitch=27, neck=(0, -0.2, 0.98), head=(0, -0.9, -0.4))
+    hoof(rig, "BackLeft", dy=-0.08)
+    hoof(rig, "BackRight", dy=0.02)
+    hoof(rig, "FrontLeft", dy=-0.22, z=0.6, foot=(0, 0.4, -0.9))
+    hoof(rig, "FrontRight", dy=-0.1, z=0.5, foot=(0, 0.4, -0.9))
+
+
+def horse_buckle(rig):
+    horse(rig, drop=0.14, pitch=-12, neck=(0, -0.7, 0.7), head=(0, -0.6, -0.8))
+    for side in ("Left", "Right"):
+        hoof(rig, "Back" + side, dy=0.03)
+        hoof(rig, "Front" + side, dy=0.18)
+
+
+def mount(rig, rider_rig, seat):
+    """Joins a rider's armature into an animal's `rig`, the rider's hips hanging from the bone `seat`."""
+    activate(rig)
+    rider_rig.select_set(True)
+    bpy.ops.object.join()
+    activate(rig, "EDIT")
+    rig.data.edit_bones[H("Hips")].parent = rig.data.edit_bones[seat]
+    activate(rig, "OBJECT")
+    reset(rig)
 
 
 # ---------------------------------------------------------------- shared human poses
@@ -987,13 +1095,13 @@ def main(build):
     finish_materials(body, work)
     actions = make_clips(rig, clips, animated, scaled)
     size = [max(v.co[i] for v in body.data.vertices) - min(v.co[i] for v in body.data.vertices) for i in range(3)]
-    print("EGYPT tris", tri_count(body), "bones", len(rig.data.bones),
+    print("BUILD tris", tri_count(body), "bones", len(rig.data.bones),
           "size w/d/h", [round(s, 3) for s in size], "per height", round(size[0] / size[2], 2), round(size[1] / size[2], 2))
     if out:  # before the renders, which leave a clip's pose on the rig
         export(out)
-        print("EGYPT exported", out, os.path.getsize(out))
+        print("BUILD exported", out, os.path.getsize(out))
     for name in ("walk", "die"):
         end = round(1 + clips[name][0] * FPS) if name == "die" else 1
-        print("EGYPT lowest point,", name, round(lowest(body, rig, actions[name], end), 3))
+        print("BUILD lowest point,", name, round(lowest(body, rig, actions[name], end), 3))
     if folder:
         renders(folder, body, rig, actions, clips)

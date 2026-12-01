@@ -14,8 +14,8 @@ import bmesh  # noqa: E402
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
-import egypt as E  # noqa: E402
-from egypt import H, LEFT, UP, aim, pbone, point_prop, shift, turn  # noqa: E402
+import heroic as E  # noqa: E402
+from heroic import H, LEFT, UP, aim, pbone, point_prop, shift, turn  # noqa: E402
 
 
 def guard(rig):
@@ -144,4 +144,5 @@ def build():
     return body, rig, CLIPS, E.HUMAN_ANIMATED, ()
 
 
-E.main(build)
+if __name__ == "__main__":  # Blender runs a --python script as __main__; build_daiviet_pawn.py imports the poses
+    E.main(build)

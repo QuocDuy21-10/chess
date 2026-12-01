@@ -29,6 +29,11 @@ export const PALETTE = {
   nile: '#2E4A5A',
   palm: '#3E5A34',
   haze: '#4A4650', // a far pyramid, halfway into the dusk
+  brick: '#8E4B32', // Lý–Trần fired brick
+  lacquer: '#9E1C1C', // sơn son, red lacquer
+  tile: '#3A3330', // roof tiles
+  bronze: '#8C6A3A',
+  limestone: '#4C5450', // a far karst peak, halfway into the dusk
 } as const;
 
 export const TEAM = { w: PALETTE.red, b: PALETTE.blue } as const;

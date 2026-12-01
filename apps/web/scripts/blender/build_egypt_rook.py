@@ -14,8 +14,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
-import egypt as E  # noqa: E402
-from egypt import LEFT, aim  # noqa: E402
+import heroic as E  # noqa: E402
+from heroic import LEFT, aim  # noqa: E402
 
 SPEC = {"length": 0.66, "leg": 0.46, "front_leg": 0.62, "chest": 0.36, "neck": 0.2, "head": 0.18, "tail": 0.62}
 HEAD_SCALE = 1.4  # a head larger than life, to read from the board

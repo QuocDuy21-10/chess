@@ -27,11 +27,23 @@ A changed model takes the next number: browsers cache `/models/*` for a year. Ea
 ## `egypt/`: New Kingdom Egypt
 
 `egypt/{pawn,knight,bishop,rook,queen,king}-1.glb` are built by `scripts/blender/build_egypt_<piece>.py` on
-`scripts/blender/egypt.py`. The human bodies and the sphinx's face come from MPFB 2 (MakeHuman for Blender, whose
+`scripts/blender/heroic.py`. The human bodies and the sphinx's face come from MPFB 2 (MakeHuman for Blender, whose
 exported characters are CC0: https://static.makehumancommunity.org/about/license.html). Every other mesh, the
 four-legged rigs and all the clips are made by these scripts. Blender 5.3 with the MPFB extension; from `apps/web`:
 
 ```bash
 npm run egypt <piece>
 npm run models -- assets-src/egypt/<piece>.glb public/models/egypt/<piece>-<n>.glb
+```
+
+## `daiviet/`: Đại Việt under the Trần
+
+`daiviet/{pawn,knight,bishop,rook,queen,king}-1.glb` are built by `scripts/blender/build_daiviet_<piece>.py` on
+`scripts/blender/heroic.py`. The human bodies come from MPFB 2 (MakeHuman for Blender, whose exported characters are
+CC0: https://static.makehumancommunity.org/about/license.html). Every other mesh, the elephant's and the horse's
+rigs and all the clips are made by these scripts. Blender 5.3 with the MPFB extension; from `apps/web`:
+
+```bash
+npm run daiviet <piece>
+npm run models -- assets-src/daiviet/<piece>.glb public/models/daiviet/<piece>-<n>.glb
 ```
