@@ -84,6 +84,7 @@ const en = {
   no: 'No',
   mainMenu: 'Main menu',
   language: 'Language',
+  masterVolume: 'Master volume',
   musicVolume: 'Music volume',
   sfxVolume: 'Effects volume',
   mute: 'Mute all sound',
@@ -139,6 +140,11 @@ const en = {
   reduceMotion: 'Reduce motion',
   motion: 'Motion',
   about: 'About',
+  noMovesYet: 'Make a move on the board or type notation below.',
+  soundTest: 'Test sound',
+  localBadge: 'Local',
+  aiBadge: 'Stockfish AI',
+  onlineBadge: 'Rated',
 };
 
 export type Strings = typeof en;
@@ -227,6 +233,7 @@ const vi: Strings = {
   no: 'Không',
   mainMenu: 'Menu chính',
   language: 'Ngôn ngữ',
+  masterVolume: 'Âm lượng tổng',
   musicVolume: 'Âm lượng nhạc',
   sfxVolume: 'Âm lượng hiệu ứng',
   mute: 'Tắt toàn bộ âm thanh',
@@ -282,6 +289,11 @@ const vi: Strings = {
   reduceMotion: 'Giảm chuyển động',
   motion: 'Chuyển động',
   about: 'Thông tin',
+  noMovesYet: 'Chọn quân trên bàn cờ hoặc nhập ký hiệu bên dưới.',
+  soundTest: 'Thử âm thanh',
+  localBadge: 'Tại chỗ',
+  aiBadge: 'Stockfish AI',
+  onlineBadge: 'Xếp hạng',
 };
 
 const STRINGS = { en, vi };
