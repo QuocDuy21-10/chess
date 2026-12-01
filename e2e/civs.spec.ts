@@ -4,6 +4,7 @@ import { expect, expectWebGL, test, typeMove, watch } from './fixtures.ts';
 const EGYPT = 'New Kingdom Egypt';
 const MEDIEVAL = 'Medieval Europe';
 const DAIVIET = 'Đại Việt (Trần)';
+const CHINA = 'Qin–Han China';
 
 /** Starts the page with these civilizations already picked, as a returning player would. */
 const pick = (page: Page, civ: string, otherCiv: string) =>
@@ -40,6 +41,7 @@ const plays = (page: Page) => page.evaluate(() => (window as unknown as { plays:
 for (const [mine, theirs, ...folders] of [
   [EGYPT, MEDIEVAL, '/models/egypt', '/models'],
   [DAIVIET, EGYPT, '/models/daiviet', '/models/egypt'],
+  [CHINA, DAIVIET, '/models/china', '/models/daiviet'],
 ]) {
   test(`two players pick ${mine} and ${theirs}: both armies load`, async ({ page }) => {
     test.slow(); // two sets of models in a software-rendered scene
@@ -53,8 +55,12 @@ for (const [mine, theirs, ...folders] of [
     await typeMove(page, 'e4');
     // counted per army: the lobby may have fetched the default one before the pick
     for (const folder of folders) {
-      const loaded = () => new Set(seen.models.filter((path) => path.slice(0, path.lastIndexOf('/')) === folder)).size;
+      const loaded = () =>
+        new Set(seen.models.filter((path) => path.slice(0, path.lastIndexOf('/')) === folder && !path.includes('/statue-'))).size;
       await expect.poll(loaded, { message: folder, timeout: 30_000 }).toBe(6);
+    }
+    if (folders.includes('/models/china')) {
+      await expect.poll(() => seen.models.includes('/models/china/statue-1.glb'), { message: 'the statues', timeout: 30_000 }).toBe(true);
     }
     expect(seen.failed).toEqual([]);
   });
@@ -70,6 +76,10 @@ test.describe('the courtyard, for review by eye', () => {
     ['daiviet', 'medieval'],
     ['daiviet', 'egypt'],
     ['daiviet', 'daiviet'],
+    ['china', 'medieval'],
+    ['china', 'egypt'],
+    ['china', 'daiviet'],
+    ['china', 'china'],
   ]) {
     test(`${civ} against ${otherCiv} (screenshot)`, async ({ page }) => {
       await pick(page, civ, otherCiv);
@@ -87,12 +97,12 @@ test.describe('the courtyard, for review by eye', () => {
 test.describe('the lobby at phone width', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test('three civilizations fit the pickers (screenshot)', async ({ page }) => {
+  test('four civilizations fit the pickers (screenshot)', async ({ page }) => {
     await page.goto('/');
     await expectWebGL(page);
     await page.getByRole('button', { name: 'Two players' }).click();
     for (const group of ['Your army', 'Other army']) {
-      for (const name of [MEDIEVAL, EGYPT, DAIVIET]) {
+      for (const name of [MEDIEVAL, EGYPT, DAIVIET, CHINA]) {
         await expect(page.getByRole('group', { name: group }).getByRole('button', { name })).toBeVisible();
       }
     }
@@ -126,7 +136,8 @@ test('against the computer only the player’s track is downloaded', async ({ pa
   await page.getByRole('button', { name: 'Play the computer' }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await typeMove(page, 'e4');
-  // mine, and the computer's (Medieval or Đại Việt): a third set when that is not the one the lobby showed
+  // mine, and the computer's (Medieval, Đại Việt or China, which adds its statues): a third set when that is not the
+  // one the lobby showed
   await expect.poll(() => new Set(seen.models).size, { timeout: 30_000 }).toBeGreaterThanOrEqual(12);
   await expect.poll(() => new Set(seen.music).size).toBeGreaterThan(0);
   expect(new Set(seen.music)).toEqual(new Set(['/audio/music-egypt.mp3']));
