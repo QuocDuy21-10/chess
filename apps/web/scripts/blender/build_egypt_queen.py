@@ -93,11 +93,14 @@ def crown(box):
     return shape.build("Crown", H("Head"))
 
 
-def shawl(body, rig):
-    """The team's long cloak from the shoulders down behind the knees, and its two ends over the front."""
+def shawl(body, rig, width=(0.135, 0.07), lift=(0.065, 0.025), low=None):
+    """The team's long cloak from the shoulders down behind the knees (or to `low`), and its two ends over the front.
+    `width` is its half width at the shoulders and how much that grows to the hem; `lift` likewise how far it stands
+    off the back. build_daiviet_king.py hangs a wider one."""
     shoulder = pbone(rig, "LeftArm").head
     hips = pbone(rig, "Hips").head.z
-    low = pbone(rig, "LeftLeg").head.z + 0.02
+    if low is None:
+        low = pbone(rig, "LeftLeg").head.z + 0.02
     surface = E.torso_surface(body, E.TORSO + ("LeftUpLeg", "RightUpLeg"))
     shape = E.Shape()
     rows, columns, depth = [], 6, None
@@ -105,7 +108,7 @@ def shawl(body, rig):
     for r in range(11):
         t = r / 10
         z = top + (low - top) * t
-        half = 0.135 + 0.07 * t
+        half = width[0] + width[1] * t
         ys = [surface.ray_cast(Vector((x, 2, z)), Vector((0, -1, 0)))[0] for x in (-0.09, -0.04, 0.0, 0.04, 0.09)]
         back = max((h.y for h in ys if h is not None), default=depth)
         depth = back if depth is None else max(back, depth - 0.012)  # cloth hangs: it does not follow the small of the back
@@ -113,7 +116,7 @@ def shawl(body, rig):
         for j in range(columns + 1):
             u = j / columns - 0.5
             wrap = (u * u) * 0.04  # the edges curl a little forward
-            row.append(Vector((u * 2 * half, depth + 0.065 + 0.025 * t - wrap, z)))
+            row.append(Vector((u * 2 * half, depth + lift[0] + lift[1] * t - wrap, z)))
         rows.append(row)
     for r in range(10):
         for j in range(columns):
@@ -212,4 +215,5 @@ def build():
     return body, rig, CLIPS, E.HUMAN_ANIMATED, (E.EFFECT,)
 
 
-E.main(build)
+if __name__ == "__main__":  # build_daiviet_king.py imports the shawl
+    E.main(build)
