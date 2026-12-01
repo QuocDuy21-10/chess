@@ -110,7 +110,8 @@ A Trần palace courtyard. Follows the `Half` contract in `scene/halves.ts` and 
 - **A gallery of red-lacquered columns** along the inside of the wall, in place of Egypt's papyrus columns: red
   shafts on grey stone bases, and a continuous ring of tiled roof on top of them, so the camera sees a roofed
   walkway.
-- **Two bronze drums on plinths** where Egypt has its obelisks. Their top face is a `CanvasTexture`: a many-pointed
+- **Two bronze drums on plinths** either side of the centre line like Egypt's obelisks, but in front of the gallery
+  (z = R − 3.6), since the gallery's roof would hide them at Egypt's spot. Their top face is a `CanvasTexture`: a many-pointed
   star in the centre, concentric rings, and a ring of stylised birds flying anticlockwise, after the Đông Sơn drums
   but not a copy of any one drum. The camera looks down, so the top face is what shows.
 - **The four `Brazier`s stay** on the top step's corners: the board's light comes from them, and a fire bowl on a
