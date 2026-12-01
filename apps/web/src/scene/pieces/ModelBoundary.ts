@@ -13,7 +13,7 @@ interface State {
 
 let warned = false;
 
-/** Shows `fallback` (the built-in model) when a model fails to load, so the game stays playable. A new `resetKey`
+/** Shows `fallback` (the built-in model, or nothing for scenery) when a model fails to load, so the game stays playable. A new `resetKey`
  *  forgets the failure without remounting, so a deferred render still keeps the old set on the board meanwhile. */
 export class ModelBoundary extends Component<Props, State> {
   state: State = { failed: false, key: this.props.resetKey };
@@ -27,7 +27,7 @@ export class ModelBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: unknown) {
-    if (!warned) console.warn('A piece model failed to load; using the built-in model instead.', error);
+    if (!warned) console.warn('A model failed to load; showing its fallback instead.', error);
     warned = true;
   }
 

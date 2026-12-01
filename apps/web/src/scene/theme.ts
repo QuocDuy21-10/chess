@@ -34,6 +34,10 @@ export const PALETTE = {
   tile: '#3A3330', // roof tiles
   bronze: '#8C6A3A',
   limestone: '#4C5450', // a far karst peak, halfway into the dusk
+  loess: '#A08458', // rammed earth (hangtu)
+  blackLacquer: '#1E1714', // the Qin's colour
+  farHill: '#3E463E', // a far hill, halfway into the dusk
+  farWall: '#5C574F', // the Great Wall, halfway into the dusk
 } as const;
 
 export const TEAM = { w: PALETTE.red, b: PALETTE.blue } as const;

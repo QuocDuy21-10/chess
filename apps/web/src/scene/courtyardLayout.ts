@@ -80,6 +80,53 @@ export function karstView(seed = 13): { peaks: (Placement & { radius: number; he
   return { peaks, tower: { x: -7, z: 21, angle: 0 } };
 }
 
+/** The Chinese pawn standing in bare clay, built with it (scripts/blender/build_china_pawn.py). Kept here, a plain
+ *  module, so the registry test can check it without loading React or three.js. */
+export const STATUE = '/models/china/statue-1.glb';
+
+const RANK_FILES = [7.2, 8.0, 8.8]; // each file's distance from the centre line, on both flanks of the dais
+const RANK_STEP = 0.9;
+const RANK_REACH = COURTYARD.wallRadius - 2.2; // clear of the gallery's columns and their bases
+
+/** Where a Chinese half's terracotta statues stand: files on both flanks of the dais, as in the First Emperor's pit 1,
+ *  from beside the seam to the gallery, all facing the enemy (-z, since the half is authored for +z). */
+export function terracottaRanks(): Placement[] {
+  const ranks: Placement[] = [];
+  for (const file of RANK_FILES) {
+    for (let z = RANK_STEP; Math.hypot(file + 0.3, z + 0.3) <= RANK_REACH; z += RANK_STEP) {
+      for (const x of [file, -file]) ranks.push({ x, z, angle: Math.PI });
+    }
+  }
+  return ranks;
+}
+
+export interface Hill extends Placement {
+  radius: number;
+  height: number;
+}
+
+/** What a Chinese half shows beyond its wall: low hills in the haze and the Great Wall running over them, a
+ *  watchtower every fourth point. The wall is a chain of points, each segment starting where the last ended; its
+ *  height is the ground's under it, so it climbs the hills. */
+export function greatWallView(seed = 17): { hills: Hill[]; wall: { x: number; y: number; z: number }[]; towers: number[] } {
+  const next = random(seed);
+  const hills = Array.from({ length: 8 }, (_, i) => ({
+    x: -35 + i * 10 + (next() - 0.5) * 2,
+    z: 30 + next() * 8,
+    angle: next() * Math.PI * 2,
+    radius: 5 + next() * 2,
+    height: 3.5 + next() * 3.5,
+  }));
+  const ground = (x: number, z: number) =>
+    Math.max(0, ...hills.map((h) => h.height * (1 - Math.hypot(x - h.x, z - h.z) / h.radius)));
+  const wall = Array.from({ length: 21 }, (_, i) => {
+    const x = -40 + i * 4;
+    const z = 31 + Math.sin(i * 0.9) * 3 + (next() - 0.5);
+    return { x, y: ground(x, z), z };
+  });
+  return { hills, wall, towers: wall.map((_, i) => i).filter((i) => i % 4 === 2) };
+}
+
 /** `count` points evenly around a circle of `radius`, starting at +z and turning toward +x. */
 export function ring(radius: number, count: number, offset = 0): Placement[] {
   return Array.from({ length: count }, (_, i) => {
