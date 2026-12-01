@@ -342,13 +342,16 @@ def shell(body, name, keep, offset, swatch=None):
     return obj
 
 
-def skin_like(obj, body):
-    """Gives each vertex of `obj` the weights of the nearest vertex of the body."""
-    tree = KDTree(len(body.data.vertices))
-    for v in body.data.vertices:
+def skin_like(obj, body, bones=None):
+    """Gives each vertex of `obj` the weights of the nearest vertex of the body; with `bones` (short names), of the
+    nearest one those bones move most, so a band round the waist does not catch a hand hanging beside it."""
+    names = [g.name for g in body.vertex_groups]
+    near = [v for v in body.data.vertices
+            if bones is None or (v.groups and names[max(v.groups, key=lambda g: g.weight).group].split(":")[-1] in bones)]
+    tree = KDTree(len(near))
+    for v in near:
         tree.insert(v.co, v.index)
     tree.balance()
-    names = [g.name for g in body.vertex_groups]
     for v in obj.data.vertices:
         _, nearest, _ = tree.find(v.co)
         for g in body.data.vertices[nearest].groups:
@@ -364,8 +367,9 @@ def torso_surface(body, bones=TORSO):
     return BVHTree.FromPolygons([v.co.copy() for v in body.data.vertices], polys)
 
 
-def ribbon(body, name, surface, path, width, offset, swatch, front=True, steps=14, across=4):
-    """A band laid on the chest (front) or back along `path`, a list of (x, z) points, painted swatch(step, column)."""
+def ribbon(body, name, surface, path, width, offset, swatch, front=True, steps=14, across=4, bones=None):
+    """A band laid on the chest (front) or back along `path`, a list of (x, z) points, painted swatch(step, column).
+    It moves with the body, or with only the parts `bones` move."""
     points = [Vector((x, z)) for x, z in path]
     lengths = [(b - a).length for a, b in zip(points, points[1:])]
     total = sum(lengths)
@@ -403,7 +407,7 @@ def ribbon(body, name, surface, path, width, offset, swatch, front=True, steps=1
     swatches = [f[shape.layer] for f in bm.faces]
     obj = new_object(name, bm)
     set_uvs(obj, lambda p: swatches[p.index])
-    return skin_like(obj, body)
+    return skin_like(obj, body, bones)
 
 
 def collar(body, surface):

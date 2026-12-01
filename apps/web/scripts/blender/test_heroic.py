@@ -46,6 +46,24 @@ class Shapes(unittest.TestCase):
         self.assertEqual([g.name for g in obj.vertex_groups], ["Root"])
 
 
+class Skinning(unittest.TestCase):
+    def test_a_garment_can_take_its_weights_from_some_bones_only(self):
+        def points(name, groups):
+            mesh = bpy.data.meshes.new(name)
+            mesh.from_pydata([(x, 0, 0) for x, _ in groups], [], [])
+            obj = bpy.data.objects.new(name, mesh)
+            bpy.context.scene.collection.objects.link(obj)
+            for i, (_, bone) in enumerate(groups):
+                if bone:
+                    (obj.vertex_groups.get(bone) or obj.vertex_groups.new(name=bone)).add([i], 1.0, "REPLACE")
+            return obj
+
+        body = points("body", [(0.0, heroic.H("Hips")), (1.0, heroic.H("RightHand"))])
+        near_the_hand = points("band", [(0.9, None)])
+        heroic.skin_like(near_the_hand, body, heroic.TORSO)
+        self.assertEqual([g.name for g in near_the_hand.vertex_groups], [heroic.H("Hips")])
+
+
 class Quadruped(unittest.TestCase):
     def test_a_quadruped_has_its_bones_and_a_skinned_body(self):
         body, rig = heroic.make_quadruped({"length": 0.66, "leg": 0.46, "front_leg": 0.62, "chest": 0.36, "neck": 0.22,
