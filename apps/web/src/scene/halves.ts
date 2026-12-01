@@ -1,5 +1,6 @@
 import type { CivId } from '@chess/shared/civs';
 import type { ComponentType } from 'react';
+import { ChinaHalf } from './ChinaHalf';
 import { DaiVietHalf } from './DaiVietHalf';
 import { EgyptHalf } from './EgyptHalf';
 import { MedievalHalf } from './MedievalHalf';
@@ -9,4 +10,4 @@ import { MedievalHalf } from './MedievalHalf';
  *  above the shared earth. `side` says which army stands before it (1: the first). */
 export type Half = ComponentType<{ side: 1 | -1 }>;
 
-export const HALVES: Record<CivId, Half> = { medieval: MedievalHalf, egypt: EgyptHalf, daiviet: DaiVietHalf };
+export const HALVES: Record<CivId, Half> = { medieval: MedievalHalf, egypt: EgyptHalf, daiviet: DaiVietHalf, china: ChinaHalf };
