@@ -60,6 +60,11 @@ export function attachGame(io: GameServer, { sessions, now, timeControls, limits
       reported.add(roomId);
       onGameOver?.(record);
     }
+    armFlag(roomId);
+  }
+
+  /** Sets the timer that ends the game when the running clock reaches zero, replacing any earlier one. */
+  function armFlag(roomId: string) {
     clearTimeout(flags.get(roomId));
     flags.delete(roomId);
     const ms = rooms.deadline(roomId);
@@ -68,7 +73,9 @@ export function attachGame(io: GameServer, { sessions, now, timeControls, limits
       roomId,
       setTimeout(() => {
         rooms.flag(roomId);
-        broadcast(roomId);
+        // A timer can fire a moment before `now` reaches the deadline: nothing has changed, so wait out the rest.
+        if (rooms.deadline(roomId) === null) broadcast(roomId);
+        else armFlag(roomId);
       }, ms),
     );
   }

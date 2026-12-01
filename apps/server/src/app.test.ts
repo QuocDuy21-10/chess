@@ -172,6 +172,13 @@ test('the flag falls by itself when a clock runs out', async () => {
   expect(seenByBob).toMatchObject({ result: { reason: 'timeout', winner: 'b' }, clocks: { w: 0 } });
 });
 
+test('a flag timer that fires early sends nothing until the flag has fallen', async () => {
+  const { ann, bob } = await startGame(SHORT);
+  skew = -30; // the timer now fires with time still on the server's clock, as it can by a millisecond
+  const [seenByAnn] = await Promise.all([nextState(ann), nextState(bob)]);
+  expect(seenByAnn.result).toEqual({ reason: 'timeout', winner: 'b' });
+});
+
 test('a move after the time ran out is refused, and both players are told the result', async () => {
   const { ann, bob } = await startGame();
   skew = 5 * 60_000; // the timer has not fired, but the clock has run out
