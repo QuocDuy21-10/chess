@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { DAIS_HALF, farView, flagstones, ownHalf, random, ring, WALL_INNER } from './courtyardLayout';
+import { DAIS_HALF, farView, flagstones, karstView, ownHalf, random, ring, WALL_INNER } from './courtyardLayout';
 import { COURTYARD } from './theme';
 
 test('random is the same sequence for the same seed, in [0, 1)', () => {
@@ -50,5 +50,19 @@ test('the far view lies beyond the wall on its own side, the same on every load'
   for (const { x, z } of [...palms, ...pyramids]) {
     expect(z).toBeGreaterThan(COURTYARD.wallRadius + 2);
     expect(Math.hypot(x, z)).toBeLessThan(70); // inside the shared earth (radius 80), before the fog closes
+  }
+});
+
+test('the karst view lies beyond the wall on its own side, its peaks apart, the same on every load', () => {
+  const { peaks, tower } = karstView();
+  expect(karstView()).toEqual({ peaks, tower });
+  expect(peaks.length).toBeGreaterThanOrEqual(6);
+  for (const { x, z } of [...peaks, tower]) {
+    expect(z).toBeGreaterThan(COURTYARD.wallRadius + 2);
+    expect(Math.hypot(x, z)).toBeLessThan(70); // inside the shared earth (radius 80), before the fog closes
+  }
+  for (const [i, a] of peaks.entries()) {
+    for (const b of peaks.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(a.radius + b.radius);
+    expect(Math.hypot(a.x - tower.x, a.z - tower.z)).toBeGreaterThan(a.radius + 1.5);
   }
 });

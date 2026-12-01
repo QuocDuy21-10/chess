@@ -65,6 +65,21 @@ export function farView(seed = 11): { palms: Placement[]; pyramids: Placement[] 
   return { palms, pyramids };
 }
 
+/** What a Đại Việt half shows beyond its wall: limestone peaks in the haze, as at Tràng An, and the Phổ Minh tower
+ *  before them. Like farView's, tall and close enough to show over the wall from the board's cameras. The peaks are
+ *  8 apart give or take 0.75, and none is wider than 3, so no two overlap. */
+export function karstView(seed = 13): { peaks: (Placement & { radius: number; height: number })[]; tower: Placement } {
+  const next = random(seed);
+  const peaks = Array.from({ length: 9 }, (_, i) => ({
+    x: -32 + i * 8 + (next() - 0.5) * 1.5,
+    z: 30 + next() * 10,
+    angle: next() * Math.PI * 2,
+    radius: 2.2 + next() * 0.8,
+    height: 7 + next() * 6,
+  }));
+  return { peaks, tower: { x: -7, z: 21, angle: 0 } };
+}
+
 /** `count` points evenly around a circle of `radius`, starting at +z and turning toward +x. */
 export function ring(radius: number, count: number, offset = 0): Placement[] {
   return Array.from({ length: count }, (_, i) => {
