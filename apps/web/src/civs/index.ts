@@ -24,7 +24,7 @@ export interface Civ {
   music: string; // a looping mp3
 }
 
-// scripts/blender/living_pieces.py names every model's clips the same way.
+// scripts/blender/living_pieces.py and egypt.py name every model's clips the same way.
 const CLIPS: Clips = { idle: 'idle', walk: 'walk', attack: 'attack', hit: 'hit', die: 'die' };
 
 export const CIVS: Record<CivId, Civ> = {
@@ -40,6 +40,19 @@ export const CIVS: Record<CivId, Civ> = {
     },
     height: { p: 0.9, n: 1.2, b: 1.25, r: 1.3, q: 1.4, k: 1.55 },
     music: '/audio/music.mp3',
+  },
+  egypt: {
+    name: { en: 'New Kingdom Egypt', vi: 'Ai Cập Tân Vương quốc' },
+    models: {
+      p: { url: '/models/egypt/pawn-1.glb', clips: CLIPS },
+      n: { url: '/models/egypt/knight-1.glb', clips: CLIPS },
+      b: { url: '/models/egypt/bishop-1.glb', clips: CLIPS },
+      r: { url: '/models/egypt/rook-1.glb', clips: CLIPS },
+      q: { url: '/models/egypt/queen-1.glb', clips: CLIPS },
+      k: { url: '/models/egypt/king-1.glb', clips: CLIPS },
+    },
+    height: { p: 1.25, n: 1.3, b: 1.45, r: 1.3, q: 1.55, k: 1.7 },
+    music: '/audio/music-egypt.mp3',
   },
 };
 

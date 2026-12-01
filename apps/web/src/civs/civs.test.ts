@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { NodeIO, type Primitive, type Texture } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { getBounds } from '@gltf-transform/functions';
 import { CIV_IDS, DEFAULT_CIV, type CivId } from '@chess/shared/civs';
 import type { PieceSymbol } from 'chess.js';
 import { MeshoptDecoder } from 'meshoptimizer';
@@ -86,6 +87,12 @@ test('every model is a character: its clips include the hit', () => {
   for (const { url, clips } of listed) expect(clips.hit, url).toBe('hit');
 });
 
+/** A glTF reader that understands the meshopt compression `npm run models` applies. */
+async function reader() {
+  await MeshoptDecoder.ready;
+  return new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+}
+
 /** The share of a primitive's triangles painted magenta, which GlbPiece.tsx replaces with the team's colour. */
 async function teamShare(primitive: Primitive, pixels: Map<Texture, { data: Buffer; width: number; height: number }>) {
   const texture = primitive.getMaterial()?.getBaseColorTexture();
@@ -109,9 +116,20 @@ async function teamShare(primitive: Primitive, pixels: Map<Texture, { data: Buff
   return keyed / (indices.getCount() / 3);
 }
 
+test('every model fits its square at its height: at most 1.15 wide and 1.6 deep', async () => {
+  const io = await reader();
+  const over: string[] = [];
+  for (const { id, type, url } of listed) {
+    const { min, max } = getBounds((await io.read(PUBLIC + url)).getRoot().listScenes()[0]);
+    const scale = CIVS[id].height[type] / (max[1] - min[1]); // GlbPiece.tsx scales a model to its height the same way
+    const [wide, deep] = [(max[0] - min[0]) * scale, (max[2] - min[2]) * scale];
+    if (wide > 1.15 || deep > 1.6) over.push(`${url}: ${wide.toFixed(2)} wide, ${deep.toFixed(2)} deep`);
+  }
+  expect(over, 'these would stand on their neighbours').toEqual([]);
+});
+
 test('every model wears its team colour: one whole garment of it', async () => {
-  await MeshoptDecoder.ready;
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+  const io = await reader();
   const without: string[] = [];
   for (const { url } of listed) {
     const pixels = new Map<Texture, { data: Buffer; width: number; height: number }>();

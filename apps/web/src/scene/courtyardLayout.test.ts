@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { DAIS_HALF, flagstones, ownHalf, random, ring, WALL_INNER } from './courtyardLayout';
+import { DAIS_HALF, farView, flagstones, ownHalf, random, ring, WALL_INNER } from './courtyardLayout';
+import { COURTYARD } from './theme';
 
 test('random is the same sequence for the same seed, in [0, 1)', () => {
   const a = random(7);
@@ -38,5 +39,16 @@ test('a half and its 180° turn draw every wall piece, tower and flagstone exact
     const drawn = [...half, ...half.map(turn)].map(key);
     expect(new Set(drawn).size, 'drawn twice').toBe(drawn.length);
     expect(drawn.sort()).toEqual(items.map(key).sort());
+  }
+});
+
+test('the far view lies beyond the wall on its own side, the same on every load', () => {
+  const { palms, pyramids } = farView();
+  expect(farView()).toEqual({ palms, pyramids });
+  expect(palms.length).toBeGreaterThanOrEqual(12);
+  expect(pyramids).toHaveLength(2);
+  for (const { x, z } of [...palms, ...pyramids]) {
+    expect(z).toBeGreaterThan(COURTYARD.wallRadius + 2);
+    expect(Math.hypot(x, z)).toBeLessThan(70); // inside the shared earth (radius 80), before the fog closes
   }
 });

@@ -12,7 +12,9 @@
     "size": "node scripts/bundle-size.ts",
     "models": "sh -c 'gltf-transform optimize \"$0\" \"$1\" --compress meshopt --texture-compress webp --texture-size 512 --instance false'",
     "living": "sh -c '\"${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}\" --background --factory-startup --python-exit-code 1 --python scripts/blender/living_pieces.py -- \"$0\" assets-src/living'",
-    "living:test": "sh -c '\"${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}\" --background --factory-startup --python-exit-code 1 --python scripts/blender/test_lp.py'"
+    "living:test": "sh -c '\"${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}\" --background --factory-startup --python-exit-code 1 --python scripts/blender/test_lp.py'",
+    "egypt": "sh -c '\"${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}\" --background --python-exit-code 1 --python scripts/blender/build_egypt_$0.py -- assets-src/egypt/$0.glb assets-src/egypt/renders/$0'",
+    "egypt:test": "sh -c '\"${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}\" --background --factory-startup --python-exit-code 1 --python scripts/blender/test_egypt.py'"
   },
   "dependencies": {
     "@chess/shared": "*",
