@@ -1,13 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { play } from '@/audio/audio';
 import { useComputer } from '@/engine/computer';
 import { useOnline } from '@/net/online';
 import { useGame } from '@/state/store';
 import { FullscreenButton } from './Hud';
 import { useT } from './i18n';
-import { ChevronLeft, Flag, Gear, PlayIcon, RotateCcw } from './icons';
 import { BUTTON } from './kit';
 import { Modal } from './Modal';
 
@@ -29,13 +27,11 @@ export function PauseMenu(props: { onResume: () => void; onSettings: () => void;
   const title = online ? t.menu : t.paused;
 
   function restart() {
-    play('click');
     newGame();
     props.onResume();
   }
 
   function giveUp() {
-    play('click');
     if (online) useOnline.getState().resign(); // the server tells both players, and the game-over dialog follows
     else useComputer.getState().resign();
     props.onResume();
@@ -43,8 +39,8 @@ export function PauseMenu(props: { onResume: () => void; onSettings: () => void;
 
   // Neither can be undone, so both ask first: a restart loses the game, a resignation ends it.
   const confirm = confirming && (
-    <div role="group" aria-label={confirming === 'resign' ? t.resignConfirm : t.restartConfirm} className="flex items-center gap-2 rounded-lg border border-gold/25 bg-ink/60 p-2.5">
-      <span className="flex-1 text-sm font-medium text-ivory">{confirming === 'resign' ? t.resignConfirm : t.restartConfirm}</span>
+    <div role="group" aria-label={confirming === 'resign' ? t.resignConfirm : t.restartConfirm} className="flex items-center gap-2 rounded-md border border-line bg-ink/40 p-2">
+      <span className="flex-1 text-sm">{confirming === 'resign' ? t.resignConfirm : t.restartConfirm}</span>
       <button
         autoFocus
         onClick={confirming === 'resign' ? giveUp : restart}
@@ -53,13 +49,7 @@ export function PauseMenu(props: { onResume: () => void; onSettings: () => void;
       >
         {t.yes}
       </button>
-      <button
-        onClick={() => {
-          play('click');
-          setConfirming(null);
-        }}
-        className={BUTTON.secondary}
-      >
+      <button onClick={() => setConfirming(null)} className={BUTTON.secondary}>
         {t.no}
       </button>
     </div>
@@ -67,79 +57,34 @@ export function PauseMenu(props: { onResume: () => void; onSettings: () => void;
 
   return (
     <Modal label={title} onCancel={props.onResume}>
-      <h2 className="mb-5 font-display text-3xl font-bold text-ivory">{title}</h2>
-      <div className="flex flex-col gap-2.5">
-        <button
-          autoFocus
-          onPointerEnter={() => play('hover')}
-          onClick={() => {
-            play('click');
-            props.onResume();
-          }}
-          className={BUTTON.gold}
-        >
-          <PlayIcon className="size-4 fill-current" />
+      <h2 className="mb-5 font-display text-3xl font-semibold text-ivory">{title}</h2>
+      <div className="flex flex-col gap-2">
+        <button autoFocus onClick={props.onResume} className={BUTTON.gold}>
           {t.resume}
         </button>
         {confirm ||
           (!(online && over) && (
             <>
               {!online && (
-                <button
-                  onPointerEnter={() => play('hover')}
-                  onClick={() => {
-                    play('click');
-                    if (hasMoves) setConfirming('restart');
-                    else restart();
-                  }}
-                  disabled={animating}
-                  className={BUTTON.secondary}
-                >
-                  <RotateCcw className="size-4" />
+                <button onClick={hasMoves ? () => setConfirming('restart') : restart} disabled={animating} className={BUTTON.secondary}>
                   {t.restart}
                 </button>
               )}
               {mode !== 'local' && !over && (
-                <button
-                  onPointerEnter={() => play('hover')}
-                  onClick={() => {
-                    play('click');
-                    setConfirming('resign');
-                  }}
-                  disabled={animating}
-                  className={`${BUTTON.secondary} hover:border-danger/50 hover:text-danger`}
-                >
-                  <Flag className="size-4" />
+                <button onClick={() => setConfirming('resign')} disabled={animating} className={BUTTON.secondary}>
                   {t.resign}
                 </button>
               )}
             </>
           ))}
-        <button
-          onPointerEnter={() => play('hover')}
-          onClick={() => {
-            play('click');
-            props.onSettings();
-          }}
-          className={BUTTON.secondary}
-        >
-          <Gear className="size-4" />
+        <button onClick={props.onSettings} className={BUTTON.secondary}>
           {t.settings}
         </button>
         <div className="flex justify-center landscape:hidden">
           <FullscreenButton showLabel />
         </div>
         {(!online || over) && (
-          <button
-            onPointerEnter={() => play('hover')}
-            onClick={() => {
-              play('click');
-              if (online) leave();
-              else props.onMenu();
-            }}
-            className={BUTTON.ghost}
-          >
-            <ChevronLeft className="size-4" />
+          <button onClick={online ? leave : props.onMenu} className={BUTTON.ghost}>
             {t.mainMenu}
           </button>
         )}

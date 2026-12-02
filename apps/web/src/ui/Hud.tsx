@@ -5,13 +5,12 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { play } from '@/audio/audio';
 import { useComputer } from '@/engine/computer';
 import { useOnline } from '@/net/online';
-import { TEAM } from '@/scene/theme';
 import { useSettings } from '@/state/settings';
 import { isLocked, undoPlies, useGame } from '@/state/store';
 import { PlayerCard } from './hud/PlayerCard';
 import { resultText, useT } from './i18n';
 import { Expand, Flag, Flip, List, Menu, Pause, Shrink, SoundOff, SoundOn, Undo } from './icons';
-import { Badge, BUTTON, FIELD, IconButton } from './kit';
+import { BUTTON, FIELD, IconButton } from './kit';
 import { Modal } from './Modal';
 import { useFullscreen } from './useFullscreen';
 
@@ -31,7 +30,7 @@ export function Hud({ onPause }: { onPause: () => void }) {
 
   return (
     <>
-      <div className="relative z-10 flex items-center justify-between gap-1 border-b border-line/50 px-3 py-2 [grid-area:icons] portrait:hidden">
+      <div className="flex items-center justify-between gap-1 px-2 pt-2 [grid-area:icons] portrait:hidden">
         <PauseButton onPause={onPause} />
         <div className="flex gap-1">
           <SoundButton />
@@ -39,22 +38,22 @@ export function Hud({ onPause }: { onPause: () => void }) {
           <FullscreenButton />
         </div>
       </div>
-      <PlayerCard color={far} className="z-10 [grid-area:opp] portrait:pt-[max(0.5rem,env(safe-area-inset-top))]" />
+      <PlayerCard color={far} className="[grid-area:opp] portrait:pt-[max(0.5rem,env(safe-area-inset-top))]" />
       <Status />
-      <div className="relative z-10 px-3 py-2 [grid-area:input] portrait:hidden short:landscape:py-1">
+      <div className="px-3 py-2 [grid-area:input] portrait:hidden short:landscape:py-1">
         <MoveInput />
       </div>
-      <div className="relative z-10 flex min-h-0 flex-col px-3 [grid-area:moves] portrait:hidden">
+      <div className="flex min-h-0 flex-col px-3 [grid-area:moves] portrait:hidden">
         <MoveList />
       </div>
-      <PlayerCard color={near} className="z-10 [grid-area:me]" />
-      <div className="relative z-10 flex gap-2 border-t border-line/50 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [grid-area:actions] portrait:hidden short:landscape:py-2">
+      <PlayerCard color={near} className="[grid-area:me]" />
+      <div className="flex gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [grid-area:actions] portrait:hidden short:landscape:py-2">
         <UndoButton />
         <ResignButton onResign={() => setResigning(true)} />
       </div>
       <nav
         aria-label={t.gameControls}
-        className="relative z-10 flex justify-around border-t border-gold/20 bg-surface/95 px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-lg [grid-area:bar] landscape:hidden"
+        className="flex justify-around border-t border-gold/15 bg-surface px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] [grid-area:bar] landscape:hidden"
       >
         <IconButton showLabel label={t.moves} icon={<List />} onClick={() => setDrawer(true)} />
         <UndoButton showLabel />
@@ -67,16 +66,9 @@ export function Hud({ onPause }: { onPause: () => void }) {
         {drawer && (
           <Modal key="moves" sheet label={t.moves} onCancel={() => setDrawer(false)}>
             <div className="flex max-h-[70dvh] flex-col gap-4">
-              <div aria-hidden className="mx-auto h-1 w-10 rounded-full bg-line" />
               <MoveInput />
               <MoveList />
-              <button
-                onClick={() => {
-                  play('click');
-                  setDrawer(false);
-                }}
-                className={BUTTON.secondary}
-              >
+              <button onClick={() => setDrawer(false)} className={BUTTON.secondary}>
                 {t.close}
               </button>
             </div>
@@ -152,16 +144,15 @@ function Status() {
   const trouble = !online || result ? null : !connected ? t.reconnecting : !opponentOnline ? t.opponentOffline : null;
 
   return (
-    <div className="relative z-10 border-b border-line/50 bg-surface/85 px-3 py-1.5 text-sm [grid-area:status] landscape:border-0 landscape:bg-transparent landscape:py-2 landscape:text-sm short:landscape:py-1">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line/60 bg-ink/45 px-3 py-1.5 text-ivory">
-        <p className="flex items-center gap-2 font-medium">
-          {!result && <span aria-hidden className="size-2.5 shrink-0 rounded-full ring-1 ring-white/20" style={{ background: TEAM[turn] }} />}
-          <span>{outcome ?? t.toMove(t.team[turn])}</span>
-        </p>
-        {!result && inCheck && <Badge tone="danger">{t.check}</Badge>}
-      </div>
+    <div className="bg-surface px-3 py-1.5 text-sm [grid-area:status] landscape:bg-transparent landscape:py-2 landscape:text-base short:landscape:py-1 short:landscape:text-sm">
+      <p className="flex flex-wrap items-center gap-2 text-ivory">
+        {outcome ?? t.toMove(t.team[turn])}
+        {!result && inCheck && (
+          <span className="rounded-sm border border-danger/50 px-1.5 py-0.5 text-xs font-semibold tracking-wide text-danger uppercase">{t.check}</span>
+        )}
+      </p>
       {trouble && (
-        <p role="status" className="mt-1 text-xs font-medium text-gold-light">
+        <p role="status" className="text-xs text-gold-light">
           {trouble}
         </p>
       )}
@@ -180,15 +171,7 @@ function UndoButton({ showLabel }: { showLabel?: boolean }) {
   if (online) return null; // a move made online cannot be taken back
   if (showLabel) return <IconButton showLabel label={t.undo} icon={<Undo />} onClick={undo} disabled={!possible} />;
   return (
-    <button
-      onPointerEnter={() => play('hover')}
-      onClick={() => {
-        play('click');
-        undo();
-      }}
-      disabled={!possible}
-      className={`${BUTTON.secondary} flex-1`}
-    >
+    <button onClick={undo} disabled={!possible} className={`${BUTTON.secondary} flex-1`}>
       <Undo />
       {t.undo}
     </button>
@@ -202,15 +185,7 @@ function ResignButton({ onResign }: { onResign: () => void }) {
   const animating = useGame((s) => s.phase === 'animating');
   if (!shown) return null;
   return (
-    <button
-      onPointerEnter={() => play('hover')}
-      onClick={() => {
-        play('click');
-        onResign();
-      }}
-      disabled={animating}
-      className={`${BUTTON.ghost} flex-1 hover:text-danger`}
-    >
+    <button onClick={onResign} disabled={animating} className={`${BUTTON.ghost} flex-1 hover:text-danger`}>
       <Flag />
       {t.resign}
     </button>
@@ -228,26 +203,18 @@ function ResignDialog({ onClose }: { onClose: () => void }) {
     if (over) onClose();
   }, [over, onClose]);
   function confirm() {
-    play('click');
     if (online) useOnline.getState().resign(); // the server tells both players, and the game-over dialog follows
     else useComputer.getState().resign();
     onClose();
   }
   return (
     <Modal label={t.resignConfirm} onCancel={onClose}>
-      <h2 className="font-display text-2xl font-bold text-ivory">{t.resignConfirm}</h2>
+      <h2 className="font-display text-2xl font-semibold text-ivory">{t.resignConfirm}</h2>
       <div className="mt-6 flex gap-2">
         <button onClick={confirm} disabled={waiting} className={`${BUTTON.danger} flex-1`}>
           {t.yes}
         </button>
-        <button
-          autoFocus
-          onClick={() => {
-            play('click');
-            onClose();
-          }}
-          className={`${BUTTON.secondary} flex-1`}
-        >
+        <button autoFocus onClick={onClose} className={`${BUTTON.secondary} flex-1`}>
           {t.no}
         </button>
       </div>
@@ -277,7 +244,7 @@ function MoveInput() {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-medium tracking-wide text-muted uppercase short:landscape:sr-only">
+      <label htmlFor={id} className="text-xs text-muted short:landscape:sr-only">
         {t.typeMove}
       </label>
       <div className="flex gap-2">
@@ -290,14 +257,14 @@ function MoveInput() {
           aria-describedby={error ? `${id}-error` : undefined}
           aria-invalid={error ? true : undefined}
           placeholder="Nf3 / g1f3"
-          className={`${FIELD} flex-1 text-sm`}
+          className={`${FIELD} flex-1`}
         />
-        <button disabled={locked} className={`${BUTTON.primary} px-3 text-sm`}>
+        <button disabled={locked} className={`${BUTTON.primary} px-3`}>
           {t.move}
         </button>
       </div>
       {error && (
-        <p id={`${id}-error`} role="alert" className="text-xs text-danger">
+        <p id={`${id}-error`} role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
@@ -316,33 +283,24 @@ function MoveList() {
   useEffect(() => void latest.current?.scrollIntoView({ block: 'nearest' }), [history.length]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line/70 bg-ink/45">
-      <ol aria-label={t.moves} className="game-scroll min-h-0 flex-1 overflow-y-auto p-1.5 text-sm tabular-nums">
-        {rows.map(([first, second], i) => (
-          <li
-            key={i}
-            ref={i === rows.length - 1 ? latest : undefined}
-            className="grid grid-cols-[2.25rem_1fr_1fr] items-center gap-1.5 rounded-sm px-1.5 py-0.5 odd:bg-white/[0.02]"
-          >
-            <span className="text-xs font-medium text-subtle">{i + 1}.</span>
-            {[first, second].map(
-              (san, j) =>
-                san && (
-                  <span
-                    key={j}
-                    aria-current={i * 2 + j === history.length - 1 ? 'step' : undefined}
-                    className="rounded-sm px-1.5 py-0.5 font-medium text-ivory/90 aria-[current=step]:bg-gold/20 aria-[current=step]:text-gold-light aria-[current=step]:ring-1 aria-[current=step]:ring-gold/40"
-                  >
-                    {san}
-                  </span>
-                ),
-            )}
-          </li>
-        ))}
-      </ol>
-      {rows.length === 0 && (
-        <p className="px-3 pb-3 text-center text-xs text-subtle">{t.noMovesYet}</p>
-      )}
-    </div>
+    <ol aria-label={t.moves} className="min-h-0 flex-1 overflow-y-auto rounded-md border border-line/60 bg-ink/30 p-2 text-sm tabular-nums">
+      {rows.map(([first, second], i) => (
+        <li key={i} ref={i === rows.length - 1 ? latest : undefined} className="grid grid-cols-[2rem_1fr_1fr] gap-2 py-0.5">
+          <span className="text-muted">{i + 1}.</span>
+          {[first, second].map(
+            (san, j) =>
+              san && (
+                <span
+                  key={j}
+                  aria-current={i * 2 + j === history.length - 1 ? 'step' : undefined}
+                  className="rounded-sm px-1 text-ivory aria-[current=step]:bg-gold/20 aria-[current=step]:text-gold-light"
+                >
+                  {san}
+                </span>
+              ),
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }

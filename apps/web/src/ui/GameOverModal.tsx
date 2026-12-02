@@ -1,13 +1,12 @@
 'use client';
 
 import { AnimatePresence, m } from 'motion/react';
-import { useEffect, useState } from 'react';
-import { play } from '@/audio/audio';
+import { useState } from 'react';
 import { useOnline } from '@/net/online';
 import { useGame } from '@/state/store';
 import { resultText, useT } from './i18n';
-import { Crown, Flag, RotateCcw, Trophy } from './icons';
-import { Badge, BUTTON } from './kit';
+import { Crown, Flag } from './icons';
+import { BUTTON } from './kit';
 import { Modal } from './Modal';
 import { EASE } from './motion';
 
@@ -34,11 +33,6 @@ function Ending() {
   const won = !draw && (seat === null || result.winner === seat);
   const title = draw ? t.drawTitle : seat ? (won ? t.victory : t.defeat) : t.wins(t.team[result.winner]);
 
-  useEffect(() => {
-    if (draw) return;
-    play(won ? 'victory' : 'defeat', 180);
-  }, [draw, won]);
-
   // `propagate`: the dialog also fades out when this ending is removed (New game, Undo), not only on View board.
   return (
     <AnimatePresence propagate>
@@ -49,9 +43,9 @@ function Ending() {
               {won && (
                 <m.span
                   aria-hidden
-                  className="absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,transparent,rgb(201_169_97/0.6),transparent_25%,transparent_50%,rgb(201_169_97/0.6),transparent_75%)]"
+                  className="absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,transparent,rgb(201_169_97/0.55),transparent_25%,transparent_50%,rgb(201_169_97/0.55),transparent_75%)]"
                   initial={{ opacity: 0, scale: 0.4, rotate: 0 }}
-                  animate={{ opacity: [0, 1, 0], scale: 1.75, rotate: 90 }}
+                  animate={{ opacity: [0, 1, 0], scale: 1.7, rotate: 90 }}
                   transition={{ duration: 1.2, ease: EASE }}
                 />
               )}
@@ -60,48 +54,25 @@ function Ending() {
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.1 }}
                 className={`relative grid size-20 place-items-center rounded-full border bg-gradient-to-b from-surface-2 to-ink ${
-                  won ? 'border-gold/60 text-gold-light shadow-glow-gold' : 'border-line text-muted'
+                  won ? 'border-gold/50 text-gold shadow-glow-gold' : 'border-line text-muted'
                 }`}
               >
-                {draw ? (
-                  <span className="font-display text-4xl font-bold">½</span>
-                ) : won ? (
-                  seat === null ? (
-                    <Crown className="size-10" />
-                  ) : (
-                    <Trophy className="size-9" />
-                  )
-                ) : (
-                  <Flag className="size-9" />
-                )}
+                {draw ? <span className="font-display text-4xl">½</span> : won ? <Crown className="size-10" /> : <Flag className="size-9" />}
               </m.span>
             </div>
-            <h2 className={`font-display text-4xl font-bold tracking-tight ${won ? 'text-gold-light' : 'text-ivory'}`}>{title}</h2>
-            <p className="text-sm text-muted">{resultText(t, result)}</p>
-            <Badge tone={won ? 'gold' : 'neutral'}>{t.moveCount(moves)}</Badge>
+            <h2 className={`font-display text-4xl font-semibold ${won ? 'text-gold-light' : 'text-ivory'}`}>{title}</h2>
+            <p className="text-muted">{resultText(t, result)}</p>
+            <p className="text-xs tracking-wide text-subtle uppercase">{t.moveCount(moves)}</p>
           </div>
           <div className="mt-6 flex flex-col gap-2 sm:flex-row">
             <button
               autoFocus
-              onPointerEnter={() => play('hover')}
-              onClick={() => {
-                play('click');
-                if (online) leave();
-                else newGame();
-              }} // online there is no rematch: the room is left
+              onClick={online ? leave : newGame} // online there is no rematch: the room is left
               className={`${BUTTON.gold} flex-1`}
             >
-              <RotateCcw className="size-4" />
               {online ? t.mainMenu : t.newGame}
             </button>
-            <button
-              onPointerEnter={() => play('hover')}
-              onClick={() => {
-                play('click');
-                setClosed(true);
-              }}
-              className={`${BUTTON.secondary} flex-1`}
-            >
+            <button onClick={() => setClosed(true)} className={`${BUTTON.secondary} flex-1`}>
               {t.viewBoard}
             </button>
           </div>
