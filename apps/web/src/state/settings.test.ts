@@ -4,7 +4,6 @@ import { prefersReducedMotion, sanitize, useSettings } from './settings';
 const DEFAULTS = {
   lang: 'en',
   side: 'w',
-  masterVolume: 1,
   musicVolume: 1,
   sfxVolume: 1,
   muted: false,

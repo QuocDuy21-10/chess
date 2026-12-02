@@ -8,7 +8,6 @@ import { useOnline } from '@/net/online';
 import { TEAM } from '@/scene/theme';
 import { useGame } from '@/state/store';
 import { useT } from '../i18n';
-import { Cpu, Shield, Users } from '../icons';
 
 const other = (color: Color): Color => (color === 'w' ? 'b' : 'w');
 
@@ -31,43 +30,31 @@ export function PlayerCard({ color, className = '' }: { color: Color; className?
     <section
       aria-label={t.team[color]}
       data-active={toMove}
-      data-check={inCheck}
-      className={`relative flex min-w-0 items-center gap-3 border-b border-line/50 bg-surface/90 px-3 py-2 backdrop-blur-md transition-[box-shadow,border-color,background-color] duration-250 data-[active=true]:bg-surface-2/85 data-[active=true]:shadow-[inset_3px_0_0_var(--color-emerald-bright)] data-[check=true]:shadow-[inset_3px_0_0_var(--color-danger)] landscape:mx-3 landscape:my-1 landscape:rounded-lg landscape:border landscape:border-line/80 landscape:bg-surface-2/65 landscape:px-3 landscape:py-2.5 landscape:shadow-card landscape:data-[active=true]:border-emerald-bright/55 landscape:data-[active=true]:shadow-glow-emerald landscape:data-[check=true]:border-danger/60 landscape:data-[check=true]:shadow-glow-danger short:landscape:mx-2 short:landscape:gap-2 short:landscape:px-2.5 short:landscape:py-1.5 ${className}`}
+      className={`relative flex min-w-0 items-center gap-3 bg-surface px-3 py-2 transition-[box-shadow,border-color] duration-250 data-[active=true]:shadow-[inset_3px_0_0_var(--color-emerald-bright)] landscape:mx-3 landscape:my-1 landscape:rounded-md landscape:border landscape:border-line landscape:bg-surface-2/60 landscape:data-[active=true]:border-emerald/60 short:landscape:mx-2 short:landscape:gap-2 short:landscape:px-2 short:landscape:py-1 ${className}`}
     >
-      {/* Army crest / avatar */}
-      <div
+      <span
         aria-hidden
-        data-active={toMove}
         data-check={inCheck}
-        className="relative grid size-9 shrink-0 place-items-center rounded-md border border-white/10 shadow-inner transition-transform duration-200 data-[active=true]:scale-105 data-[active=true]:animate-pulse-ring data-[check=true]:animate-pulse-danger short:landscape:size-7"
-        style={{ background: `linear-gradient(135deg, ${TEAM[color]}, #090d14)` }}
-      >
-        {machine ? <Cpu className="size-4 text-ivory/90" /> : mode === 'online' ? <Shield className="size-4 text-ivory/90" /> : <Users className="size-4 text-ivory/90" />}
-      </div>
-
+        className="size-3 shrink-0 rounded-full ring-2 ring-ink data-[check=true]:animate-pulse-danger data-[check=true]:ring-danger"
+        style={{ background: TEAM[color] }}
+      />
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-ivory">
-          <span className="truncate">{name}</span>
-          {color === seat && (
-            <span className="shrink-0 rounded-sm bg-gold/15 px-1.5 py-0.5 text-[0.625rem] font-semibold tracking-wider text-gold-light uppercase">
-              {t.you}
-            </span>
-          )}
+        <p className="truncate text-sm font-medium text-ivory">
+          {name}
+          {color === seat && <span className="text-muted"> ({t.you})</span>}
         </p>
-        <p className="mt-0.5 flex min-h-4 items-center gap-1.5 text-xs text-muted">
+        <p className="flex min-h-4 items-center gap-1.5 text-xs text-muted">
           {taken.length > 0 && (
             <span className="truncate tracking-tighter" style={{ color: TEAM[other(color)] }}>
               <span className="sr-only">{t.captured}: </span>
               {taken.map((type) => GLYPH[type]).join('')}
             </span>
           )}
-          {lead > 0 && (
-            <span className="rounded-sm bg-gold/15 px-1 font-semibold text-gold-light tabular-nums">+{lead}</span>
-          )}
+          {lead > 0 && <span className="font-semibold text-gold-light">+{lead}</span>}
           {thinking && (
             <span
               role="status"
-              className="animate-shimmer bg-[linear-gradient(90deg,var(--color-muted),var(--color-gold-light),var(--color-muted))] bg-[length:200%_100%] bg-clip-text font-medium text-transparent"
+              className="animate-shimmer bg-[linear-gradient(90deg,var(--color-muted),var(--color-ivory),var(--color-muted))] bg-[length:200%_100%] bg-clip-text text-transparent"
             >
               {t.thinking}
             </span>
@@ -96,13 +83,11 @@ function Clock({ color }: { color: Color }) {
   // `now` is older than `clocksAt` until the first tick after a change, hence the floor at zero
   const elapsed = color === running ? Math.max(0, now - clocksAt) : 0;
   const seconds = Math.ceil(Math.max(0, clocks[color] - elapsed) / 1000);
-  const urgency = seconds <= 30 ? 'danger' : seconds <= 60 ? 'warn' : 'normal';
-
   return (
     <span
       data-running={color === running}
-      data-urgency={urgency}
-      className="rounded-md border border-line/70 bg-ink/70 px-2.5 py-1 text-base font-bold text-ivory tabular-nums transition-colors data-[running=true]:border-emerald-bright/45 data-[running=true]:bg-emerald/15 data-[running=true]:text-emerald-bright data-[urgency=warn]:border-amber/50 data-[urgency=warn]:text-amber data-[urgency=danger]:border-danger/60 data-[urgency=danger]:bg-danger/15 data-[urgency=danger]:text-danger data-[running=true]:data-[urgency=danger]:animate-pulse-danger landscape:text-xl short:landscape:px-1.5 short:landscape:py-0.5 short:landscape:text-sm"
+      data-low={seconds <= 30}
+      className="rounded-sm px-2 py-0.5 text-lg font-semibold text-ivory tabular-nums data-[low=true]:text-danger data-[running=true]:data-[low=true]:animate-pulse-danger data-[running=true]:data-[low=false]:bg-emerald/10 data-[running=true]:data-[low=false]:text-emerald-bright landscape:text-2xl short:landscape:px-1 short:landscape:text-base"
     >
       {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
     </span>

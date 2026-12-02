@@ -81,27 +81,3 @@ export const Keyboard = icon(
   </>,
 );
 export const ChevronRight = icon(<path d="M9 6l6 6-6 6" />);
-export const ChevronLeft = icon(<path d="M15 6l-6 6 6 6" />);
-export const PlayIcon = icon(<path d="M7 5l12 7-12 7V5z" />);
-export const Trophy = icon(
-  <>
-    <path d="M6 9H4a2 2 0 01-2-2V5h4M18 9h2a2 2 0 002-2V5h-4" />
-    <path d="M6 4h12v6a6 6 0 01-12 0V4zM12 16v4M8 20h8" />
-  </>,
-);
-export const Shield = icon(<path d="M12 3l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3z" />);
-export const RotateCcw = icon(
-  <>
-    <path d="M3 12a9 9 0 103-6.7L3 8" />
-    <path d="M3 3v5h5" />
-  </>,
-);
-export const ClockIcon = icon(
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 7v5l3 2" />
-  </>,
-);
-export const Sparkles = icon(
-  <path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />,
-);

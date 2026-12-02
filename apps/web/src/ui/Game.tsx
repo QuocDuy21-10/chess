@@ -121,16 +121,11 @@ export function Game() {
             className={
               menu
                 ? 'h-full'
-                : "grid h-full grid-rows-[auto_minmax(0,1fr)_auto_auto_auto] [grid-template-areas:'opp'_'board'_'status'_'me'_'bar'] landscape:grid-cols-[minmax(0,1fr)_19rem] landscape:grid-rows-[auto_auto_auto_auto_minmax(0,1fr)_auto_auto] landscape:[grid-template-areas:'board_icons'_'board_opp'_'board_status'_'board_input'_'board_moves'_'board_me'_'board_actions'] xl:landscape:grid-cols-[minmax(0,1fr)_21rem] short:landscape:grid-cols-[minmax(0,1fr)_15.5rem]"
+                : "grid h-full grid-rows-[auto_minmax(0,1fr)_auto_auto_auto] [grid-template-areas:'opp'_'board'_'status'_'me'_'bar'] landscape:grid-cols-[minmax(0,1fr)_18rem] landscape:grid-rows-[auto_auto_auto_auto_minmax(0,1fr)_auto_auto] landscape:[grid-template-areas:'board_icons'_'board_opp'_'board_status'_'board_input'_'board_moves'_'board_me'_'board_actions'] xl:landscape:grid-cols-[minmax(0,1fr)_20rem] short:landscape:grid-cols-[minmax(0,1fr)_15rem]"
             }
           >
             {/* the side panel's surface, behind its grid items */}
-            {!menu && (
-              <div
-                aria-hidden
-                className="pointer-events-none z-0 hidden border-l border-gold/20 bg-surface/95 shadow-[-12px_0_32px_-16px_rgb(0_0_0/0.6)] backdrop-blur-xl landscape:block landscape:[grid-area:1/2/-1/3]"
-              />
-            )}
+            {!menu && <div aria-hidden className="hidden border-l border-gold/15 bg-surface landscape:block landscape:[grid-area:1/2/-1/3]" />}
             <div className="relative h-full min-h-0 min-w-0 [grid-area:board]">
               <Scene orbit={menu} />
               <Cinematic />
